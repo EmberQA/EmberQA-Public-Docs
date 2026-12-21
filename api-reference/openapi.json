@@ -648,7 +648,7 @@
     "/auth/token": {
       "post": {
         "summary": "Get an access token",
-        "description": "Trade your API key for an access token that lasts 15 minutes. Call this from your server, then give only the token to your browser code. The token works on every endpoint the API key does. When it expires, ask for a new one with the API key. An access token cannot be traded for another token.",
+        "description": "Generates an access token with the same permissions as your API key. The token expires after 15 minutes.",
         "tags": [
           "Authentication"
         ],
@@ -674,7 +674,7 @@
             }
           },
           "401": {
-            "description": "Missing or wrong API key, or an access token was sent instead of the API key.",
+            "description": "A valid API key is required. This endpoint does not accept access tokens.",
             "content": {
               "application/json": {
                 "schema": {
@@ -691,13 +691,15 @@
     },
     "/dashboard/analytics/overview": {
       "post": {
-        "summary": "Analytics overview: summary",
-        "description": "The totals, score distribution and daily trend on the Analytics Overview tab.",
+        "summary": "Summary",
+        "description": "Returns scoring totals, score distribution, and daily trends.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Overview in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=0\">\n  This endpoint returns the data on the **Analytics: Overview** page (`/dashboard/analytics?tab=0`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-overview:-summary",
+          "metadata": {"sidebarTitle": "Summary"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
         },
         "security": [
           {
@@ -712,7 +714,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -730,7 +732,7 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
@@ -850,7 +852,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -860,13 +862,15 @@
     },
     "/dashboard/analytics/overview/agent-performance": {
       "post": {
-        "summary": "Analytics overview: agent performance",
-        "description": "Each agent's item count and average score, as in the agent table on the Analytics Overview tab.",
+        "summary": "Agent Performance",
+        "description": "Returns the number of scored items and average score for each agent.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Overview in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=0\">\n  This endpoint returns the data on the **Analytics: Overview** page (`/dashboard/analytics?tab=0`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-overview:-agent-performance",
+          "metadata": {"sidebarTitle": "Agent Performance"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
         },
         "security": [
           {
@@ -881,7 +885,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -899,7 +903,7 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timePeriod": {
                     "type": "string",
@@ -987,7 +991,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -997,13 +1001,15 @@
     },
     "/dashboard/analytics/overview/metric-pass-rates": {
       "post": {
-        "summary": "Analytics overview: metric pass rates",
-        "description": "How often one agent passes each rubric metric (their strengths and weaknesses).",
+        "summary": "Strengths and Areas For Improvement",
+        "description": "Returns the pass rate for each rubric metric for a single agent.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Overview in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=0\">\n  This endpoint returns the data on the **Analytics: Overview** page (`/dashboard/analytics?tab=0`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-overview:-metric-pass-rates",
+          "metadata": {"sidebarTitle": "Strengths and Areas For Improvement"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
         },
         "security": [
           {
@@ -1018,7 +1024,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -1030,7 +1036,7 @@
                 "properties": {
                   "agent_name": {
                     "type": "string",
-                    "description": "The agent to look at."
+                    "description": "Agent name."
                   },
                   "content_type": {
                     "type": "string",
@@ -1040,7 +1046,7 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "days_back": {
                     "type": "integer",
@@ -1112,7 +1118,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -1122,13 +1128,15 @@
     },
     "/dashboard/analytics/trends/daily": {
       "post": {
-        "summary": "Analytics trends: volume and score",
-        "description": "Item count, average score and average duration per time bucket.",
+        "summary": "Daily Average Score and Scored Volume",
+        "description": "Returns item count, average score, and average duration by time interval.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Trends in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=1\">\n  This endpoint returns the data on the **Analytics: Trends** page (`/dashboard/analytics?tab=1`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-trends:-volume-and-score",
+          "metadata": {"sidebarTitle": "Daily Average Score and Scored Volume"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
         },
         "security": [
           {
@@ -1143,7 +1151,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -1161,7 +1169,7 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
@@ -1247,7 +1255,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -1257,13 +1265,15 @@
     },
     "/dashboard/analytics/trends/metrics-missed": {
       "post": {
-        "summary": "Analytics trends: metrics missed",
-        "description": "How often each rubric metric was missed, per time bucket.",
+        "summary": "All Agents Metric Performance Trends",
+        "description": "Returns the number of times each rubric metric was missed per interval.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Trends in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=1\">\n  This endpoint returns the data on the **Analytics: Trends** page (`/dashboard/analytics?tab=1`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-trends:-metrics-missed",
+          "metadata": {"sidebarTitle": "All Agents Metric Performance Trends"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
         },
         "security": [
           {
@@ -1278,7 +1288,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -1296,7 +1306,7 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
@@ -1387,7 +1397,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -1397,13 +1407,15 @@
     },
     "/dashboard/analytics/trends/agent-performance": {
       "post": {
-        "summary": "Analytics trends: agent performance",
-        "description": "Each agent's item count and average score, per time bucket.",
+        "summary": "Agent Performance Trends",
+        "description": "Returns item counts and average scores by agent and time interval.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Trends in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=1\">\n  This endpoint returns the data on the **Analytics: Trends** page (`/dashboard/analytics?tab=1`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-trends:-agent-performance",
+          "metadata": {"sidebarTitle": "Agent Performance Trends"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
         },
         "security": [
           {
@@ -1418,7 +1430,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -1436,7 +1448,7 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
@@ -1531,7 +1543,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -1541,13 +1553,15 @@
     },
     "/dashboard/analytics/exports/user-scores": {
       "post": {
-        "summary": "Analytics exports: user scores",
-        "description": "Each agent's item count and average score for the date range. The \"User Scores\" export on the Analytics Exports tab.",
+        "summary": "User Scores Export",
+        "description": "Exports item counts and average scores by agent.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Exports in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=2\">\n  This endpoint returns the data on the **Analytics: Exports** page (`/dashboard/analytics?tab=2`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-exports:-user-scores",
+          "metadata": {"sidebarTitle": "User Scores Export"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
         },
         "security": [
           {
@@ -1562,7 +1576,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -1590,7 +1604,7 @@
                       "all"
                     ],
                     "default": "call",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
@@ -1609,7 +1623,7 @@
                       "json"
                     ],
                     "default": "csv",
-                    "description": "`csv` (default) returns the same CSV file the app downloads. `json` returns the same rows as JSON."
+                    "description": "Export format. Defaults to `csv`."
                   }
                 },
                 "required": [
@@ -1629,7 +1643,7 @@
         },
         "responses": {
           "200": {
-            "description": "A CSV file by default; the same rows as JSON with `format: \"json\"`.",
+            "description": "CSV by default, or JSON with `format: \"json\"`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1659,7 +1673,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -1669,13 +1683,15 @@
     },
     "/dashboard/analytics/exports/results": {
       "post": {
-        "summary": "Analytics exports: results",
-        "description": "Every scored item in the date range with its transcript and per-metric results. The \"Results\" export on the Analytics Exports tab.",
+        "summary": "All Items Results Export",
+        "description": "Exports scored items with transcripts and results for each rubric metric. Set `content_type` to `all` to include both calls and documents.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Exports in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=2\">\n  This endpoint returns the data on the **Analytics: Exports** page (`/dashboard/analytics?tab=2`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-exports:-results",
+          "metadata": {"sidebarTitle": "All Items Results Export"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
         },
         "security": [
           {
@@ -1690,7 +1706,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -1718,7 +1734,7 @@
                       "all"
                     ],
                     "default": "call",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
@@ -1737,7 +1753,7 @@
                       "json"
                     ],
                     "default": "csv",
-                    "description": "`csv` (default) returns the same CSV file the app downloads. `json` returns the same rows as JSON."
+                    "description": "Export format. Defaults to `csv`."
                   }
                 },
                 "required": [
@@ -1757,7 +1773,7 @@
         },
         "responses": {
           "200": {
-            "description": "A CSV file by default; the same rows as JSON with `format: \"json\"`.",
+            "description": "CSV by default, or JSON with `format: \"json\"`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1800,7 +1816,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -1810,13 +1826,15 @@
     },
     "/dashboard/analytics/exports/agent-metric-breakdown": {
       "post": {
-        "summary": "Analytics exports: agent metric breakdown",
-        "description": "Each agent's pass and fail rate on every rubric metric for the date range. The \"Agent Metric Breakdown\" export on the Analytics Exports tab. As JSON there is one row per agent and metric.",
+        "summary": "Complete Analytics Export",
+        "description": "Exports pass and fail rates by agent and rubric metric. JSON includes one row per agent and metric.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
-          "content": "<Card title=\"Open Analytics: Exports in EmberQA\" icon=\"arrow-up-right-from-square\" href=\"https://app.emberqa.com/dashboard/analytics?tab=2\">\n  This endpoint returns the data on the **Analytics: Exports** page (`/dashboard/analytics?tab=2`). Open it with the same filters and date range to compare.\n</Card>"
+          "href": "/api-reference/dashboard/analytics-exports:-agent-metric-breakdown",
+          "metadata": {"sidebarTitle": "Complete Analytics Export"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
         },
         "security": [
           {
@@ -1831,7 +1849,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "A team ID to see only that team, the same as the team picker in the app. Omit (or `all`) for the whole organization."
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
           }
         ],
         "requestBody": {
@@ -1859,7 +1877,7 @@
                       "all"
                     ],
                     "default": "call",
-                    "description": "Calls, documents, or both. Matches the Calls / Documents switch in the app."
+                    "description": "Calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
@@ -1878,7 +1896,7 @@
                       "json"
                     ],
                     "default": "csv",
-                    "description": "`csv` (default) returns the same CSV file the app downloads. `json` returns the same rows as JSON."
+                    "description": "Export format. Defaults to `csv`."
                   }
                 },
                 "required": [
@@ -1898,7 +1916,7 @@
         },
         "responses": {
           "200": {
-            "description": "A CSV file by default; the same rows as JSON with `format: \"json\"`.",
+            "description": "CSV by default, or JSON with `format: \"json\"`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1942,7 +1960,7 @@
             }
           },
           "401": {
-            "description": "Missing, wrong or expired API key or access token."
+            "description": "Missing or invalid credentials, or an expired access token."
           },
           "403": {
             "description": "The `x-team-view` team is not in your organization."
@@ -2499,7 +2517,7 @@
       },
       "DashboardEnvelope": {
         "type": "object",
-        "description": "Every dashboard endpoint wraps its result the same way.",
+        "description": "Standard JSON response for dashboard requests.",
         "properties": {
           "requestID": {
             "type": "string",
