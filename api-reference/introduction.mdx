@@ -5,17 +5,19 @@ description: "EmberQA API"
 
 ## Overview
 
-The EmberQA Call Scoring API allows you to integrate call scoring directly into your existing systems and workflows. Submit call recordings programmatically and receive comprehensive scoring and analysis.
+The EmberQA Call Scoring API allows you to integrate call scoring directly into your existing systems and workflows. Submit call recordings programmatically and receive comprehensive scoring and analysis, and pull the same data your dashboard shows with the [Dashboard API](/api-reference/dashboard-overview).
 
 ## Authentication
 
-All API endpoints require authentication using a Bearer token in the Authorization header.
+All API endpoints require authentication using a Bearer token in the Authorization header: your API key, or a short-lived access token made from it.
 
 Get your API key from the EmberQA dashboard under the **Integrations** tab.
 
 ```bash
 Authorization: Bearer YOUR_API_KEY
 ```
+
+If you call the API from a browser, use an access token instead of your API key. See [Authentication](/api-reference/authentication).
 
 ## Base URL
 

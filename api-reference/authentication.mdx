@@ -1,0 +1,70 @@
+---
+title: "Authentication"
+description: "Use your API key from a server, or a short-lived access token from a browser"
+---
+
+Every request needs an `Authorization` header with either your **API key** or an **access token** made from it. Both give the same access to your organization's data.
+
+```bash
+Authorization: Bearer YOUR_API_KEY_OR_ACCESS_TOKEN
+```
+
+## Get your API key
+
+Your API key is on the EmberQA dashboard under the **Integrations** tab. It gives access to your whole organization's data, so keep it secret.
+
+<Warning>
+  Never put your API key in code that runs in a browser, such as a dashboard you build. Anyone who opens the page can read it. Use an access token instead.
+</Warning>
+
+## Which one to use
+
+| Where the request comes from | Use |
+| --- | --- |
+| Your server, a script, or a scheduled job | Your API key |
+| A browser, or any code you ship to users | An access token |
+
+## Access tokens
+
+An access token works on every endpoint your API key does, and expires after **15 minutes**. Your server gets one by sending the API key to [`POST /auth/token`](/api-reference/authentication/get-an-access-token), then passes only the token to the browser. If a token leaks, it stops working on its own.
+
+When a token expires, requests return `401` with the message `Access token expired`. Ask for a new one with your API key. You can't exchange an access token for a new token.
+
+### Example: a dashboard in the browser
+
+Your server keeps the API key and hands out tokens:
+
+```javascript server.js
+app.get("/emberqa-token", async (req, res) => {
+  // Check that the person asking is signed in to your app first.
+  const response = await fetch("https://api.emberqa.com/api/auth/token", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.EMBERQA_API_KEY}` },
+  });
+  const { access_token, expires_in } = await response.json();
+  res.json({ access_token, expires_in });
+});
+```
+
+The browser asks your server for a token, then calls EmberQA with it:
+
+```javascript dashboard.js
+const { access_token } = await fetch("/emberqa-token").then((r) => r.json());
+
+const summary = await fetch("https://api.emberqa.com/api/dashboard/analytics/overview", {
+  method: "POST",
+  headers: {
+    Authorization: `Bearer ${access_token}`,
+    "Content-Type": "application/json",
+  },
+  body: JSON.stringify({ content_type: "all", timezone: "America/Chicago" }),
+}).then((r) => r.json());
+```
+
+## Errors
+
+| Status | Meaning |
+| --- | --- |
+| `401` | The API key or token is missing or wrong, or the token has expired. |
+| `403` | You asked for a team (`x-team-view`) that isn't in your organization. |
+| `404` | There is no endpoint at that path. All endpoints use `POST`. |

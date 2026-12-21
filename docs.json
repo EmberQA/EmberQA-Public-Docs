@@ -93,6 +93,33 @@
             "pages": ["api-reference/introduction"]
           },
           {
+            "group": "Authentication",
+            "pages": [
+              "api-reference/authentication",
+              "POST /auth/token"
+            ]
+          },
+          {
+            "group": "Dashboard",
+            "pages": [
+              "api-reference/dashboard-overview",
+              {
+                "group": "Analytics",
+                "pages": [
+                  "POST /dashboard/analytics/overview",
+                  "POST /dashboard/analytics/overview/agent-performance",
+                  "POST /dashboard/analytics/overview/metric-pass-rates",
+                  "POST /dashboard/analytics/trends/daily",
+                  "POST /dashboard/analytics/trends/metrics-missed",
+                  "POST /dashboard/analytics/trends/agent-performance",
+                  "POST /dashboard/analytics/exports/user-scores",
+                  "POST /dashboard/analytics/exports/results",
+                  "POST /dashboard/analytics/exports/agent-metric-breakdown"
+                ]
+              }
+            ]
+          },
+          {
             "group": "Scoring",
             "pages": [
               {
