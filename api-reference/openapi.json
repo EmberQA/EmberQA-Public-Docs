@@ -644,6 +644,1329 @@
           }
         }
       }
+    },
+    "/auth/token": {
+      "post": {
+        "summary": "Get an access token",
+        "description": "Generates an access token with the same permissions as your API key. The token expires after 15 minutes.",
+        "tags": [
+          "Authentication"
+        ],
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Access token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenResponse"
+                },
+                "example": {
+                  "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+                  "token_type": "Bearer",
+                  "expires_in": 900
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A valid API key is required. This endpoint does not accept access tokens.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "example": {
+                  "error": "Invalid API key"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/overview": {
+      "post": {
+        "summary": "Summary",
+        "description": "Returns scoring totals, score distribution, and daily trends.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-overview:-summary",
+          "metadata": {"sidebarTitle": "Summary"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "all",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "agent_name": {
+                    "type": "string",
+                    "description": "Only include this agent."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "daysBack": {
+                    "type": "integer",
+                    "description": "Days of daily trends to include."
+                  },
+                  "bucket": {
+                    "type": "string",
+                    "enum": [
+                      "hour",
+                      "day",
+                      "week",
+                      "month",
+                      "year"
+                    ],
+                    "default": "day",
+                    "description": "Size of each time bucket."
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Start of the range (`YYYY-MM-DD`)."
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "End of the range (`YYYY-MM-DD`)."
+                  },
+                  "rubric_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Only include items scored with these rubrics."
+                  },
+                  "hasRedFlag": {
+                    "type": "boolean"
+                  },
+                  "redFlagCriteriaIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "content_type": "all",
+                "timezone": "America/Chicago",
+                "daysBack": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "timezone": "America/Chicago",
+                    "totals_30_days": {
+                      "total_items": 1240,
+                      "completed_items": 1236,
+                      "processing_items": 4,
+                      "average_score": 82.4,
+                      "type": "all"
+                    },
+                    "totals_24_hours": {
+                      "total_items": 38,
+                      "completed_items": 37,
+                      "processing_items": 1,
+                      "average_score": 84.1,
+                      "type": "all"
+                    },
+                    "score_distribution": {
+                      "0_50": 41,
+                      "51_70": 166,
+                      "71_85": 512,
+                      "86_100": 521,
+                      "type": "all"
+                    },
+                    "daily_trends": [
+                      {
+                        "date": "2026-12-01",
+                        "item_count": 44,
+                        "avg_score": 83.2,
+                        "avg_duration": 395,
+                        "type": "all"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/overview/agent-performance": {
+      "post": {
+        "summary": "Agent Performance",
+        "description": "Returns the number of scored items and average score for each agent.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-overview:-agent-performance",
+          "metadata": {"sidebarTitle": "Agent Performance"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "all",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timePeriod": {
+                    "type": "string",
+                    "enum": [
+                      "24h",
+                      "7d",
+                      "14d",
+                      "30d",
+                      "1y"
+                    ],
+                    "default": "24h"
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Start of the range (`YYYY-MM-DD`)."
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "End of the range (`YYYY-MM-DD`)."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "minItemCount": {
+                    "type": "integer",
+                    "default": 1,
+                    "description": "Leave out agents with fewer items."
+                  },
+                  "agent_name": {
+                    "type": "string",
+                    "description": "Only include this agent."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "rubric_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Only include items scored with these rubrics."
+                  }
+                }
+              },
+              "example": {
+                "content_type": "all",
+                "timePeriod": "30d"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "timePeriod": "30d",
+                    "policy_printer_stats_enabled": false,
+                    "agent_performance": [
+                      {
+                        "agent_name": "Jordan Lee",
+                        "item_count": 212,
+                        "avg_score": 84.6,
+                        "type": "all"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/overview/metric-pass-rates": {
+      "post": {
+        "summary": "Strengths and Areas For Improvement",
+        "description": "Returns the pass rate for each rubric metric for a single agent.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-overview:-metric-pass-rates",
+          "metadata": {"sidebarTitle": "Strengths and Areas For Improvement"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "agent_name": {
+                    "type": "string",
+                    "description": "Agent name."
+                  },
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "all",
+                    "description": "Calls, documents, or both."
+                  },
+                  "days_back": {
+                    "type": "integer",
+                    "default": 7,
+                    "maximum": 30
+                  },
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Start of the range (`YYYY-MM-DD`)."
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "End of the range (`YYYY-MM-DD`)."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  }
+                },
+                "required": [
+                  "agent_name"
+                ]
+              },
+              "example": {
+                "agent_name": "Jordan Lee",
+                "content_type": "all",
+                "days_back": 30
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "agent_name": "Jordan Lee",
+                    "days_back": 30,
+                    "start_date": "2026-11-21",
+                    "end_date": "2026-12-21",
+                    "metrics": [
+                      {
+                        "metric": "Greeting",
+                        "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+                        "total_items_with_metric": 180,
+                        "pass_items": 171,
+                        "pass_rate_pct": 95
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/trends/daily": {
+      "post": {
+        "summary": "Daily Average Score and Scored Volume",
+        "description": "Returns item count, average score, and average duration by time interval.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-trends:-volume-and-score",
+          "metadata": {"sidebarTitle": "Daily Average Score and Scored Volume"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "all",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "daysBack": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "default": 14,
+                    "description": "How many days to look back."
+                  },
+                  "bucket": {
+                    "type": "string",
+                    "enum": [
+                      "hour",
+                      "day",
+                      "week",
+                      "month",
+                      "year"
+                    ],
+                    "default": "day",
+                    "description": "Size of each time bucket."
+                  },
+                  "includeToday": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include today's partial data."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "rubric_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Only include items scored with these rubrics."
+                  }
+                }
+              },
+              "example": {
+                "content_type": "all",
+                "timezone": "America/Chicago",
+                "daysBack": 30,
+                "bucket": "day"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "timezone": "America/Chicago",
+                    "daysBack": 30,
+                    "bucket": "day",
+                    "daily_trends": [
+                      {
+                        "date": "2026-12-01",
+                        "item_count": 44,
+                        "avg_score": 83.2,
+                        "avg_duration": 395,
+                        "type": "all"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/trends/metrics-missed": {
+      "post": {
+        "summary": "All Agents Metric Performance Trends",
+        "description": "Returns the number of times each rubric metric was missed per interval.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-trends:-metrics-missed",
+          "metadata": {"sidebarTitle": "All Agents Metric Performance Trends"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "all",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "daysBack": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "default": 14,
+                    "description": "How many days to look back."
+                  },
+                  "bucket": {
+                    "type": "string",
+                    "enum": [
+                      "hour",
+                      "day",
+                      "week",
+                      "month",
+                      "year"
+                    ],
+                    "default": "day",
+                    "description": "Size of each time bucket."
+                  },
+                  "includeToday": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include today's partial data."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "rubric_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Only include items scored with these rubrics."
+                  }
+                }
+              },
+              "example": {
+                "content_type": "all",
+                "timezone": "America/Chicago",
+                "daysBack": 30,
+                "bucket": "day"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "timezone": "America/Chicago",
+                    "daysBack": 30,
+                    "bucket": "day",
+                    "daily_metrics_missed": [
+                      {
+                        "date": "2026-12-01",
+                        "metrics_missed": [
+                          {
+                            "metric": "Greeting",
+                            "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+                            "total_items_with_metric": 44,
+                            "miss_items": 3,
+                            "miss_rate_pct": 6.8
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/trends/agent-performance": {
+      "post": {
+        "summary": "Agent Performance Trends",
+        "description": "Returns item counts and average scores by agent and time interval.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-trends:-agent-performance",
+          "metadata": {"sidebarTitle": "Agent Performance Trends"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "all",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "daysBack": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "default": 14,
+                    "description": "How many days to look back."
+                  },
+                  "bucket": {
+                    "type": "string",
+                    "enum": [
+                      "hour",
+                      "day",
+                      "week",
+                      "month",
+                      "year"
+                    ],
+                    "default": "day",
+                    "description": "Size of each time bucket."
+                  },
+                  "includeToday": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Include today's partial data."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "rubric_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Only include items scored with these rubrics."
+                  },
+                  "minimum_count": {
+                    "type": "integer",
+                    "default": 10,
+                    "description": "Leave out an agent from a bucket with fewer items than this."
+                  }
+                }
+              },
+              "example": {
+                "content_type": "all",
+                "timezone": "America/Chicago",
+                "daysBack": 30,
+                "bucket": "day"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "timezone": "America/Chicago",
+                    "daysBack": 30,
+                    "bucket": "day",
+                    "daily_agent_performance": [
+                      {
+                        "date": "2026-12-01",
+                        "agent_performance": [
+                          {
+                            "agent_name": "Jordan Lee",
+                            "item_count": 12,
+                            "avg_score": 85.5,
+                            "type": "all"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/exports/user-scores": {
+      "post": {
+        "summary": "User Scores Export",
+        "description": "Exports item counts and average scores by agent.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-exports:-user-scores",
+          "metadata": {"sidebarTitle": "User Scores Export"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Start of the range (`YYYY-MM-DD`)."
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "End of the range (`YYYY-MM-DD`)."
+                  },
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "call",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "json"
+                    ],
+                    "default": "csv",
+                    "description": "Export format. Defaults to `csv`."
+                  }
+                },
+                "required": [
+                  "start_date",
+                  "end_date"
+                ]
+              },
+              "example": {
+                "start_date": "2026-12-01",
+                "end_date": "2026-12-21",
+                "content_type": "call",
+                "timezone": "America/Chicago",
+                "format": "json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CSV by default, or JSON with `format: \"json\"`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "user_scores": [
+                      {
+                        "agent_name": "Jordan Lee",
+                        "item_count": 212,
+                        "avg_score": 84.6,
+                        "type": "call"
+                      }
+                    ]
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/exports/results": {
+      "post": {
+        "summary": "All Items Results Export",
+        "description": "Exports scored items with transcripts and results for each rubric metric. Set `content_type` to `all` to include both calls and documents.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-exports:-results",
+          "metadata": {"sidebarTitle": "All Items Results Export"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Start of the range (`YYYY-MM-DD`)."
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "End of the range (`YYYY-MM-DD`)."
+                  },
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "call",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "json"
+                    ],
+                    "default": "csv",
+                    "description": "Export format. Defaults to `csv`."
+                  }
+                },
+                "required": [
+                  "start_date",
+                  "end_date"
+                ]
+              },
+              "example": {
+                "start_date": "2026-12-01",
+                "end_date": "2026-12-21",
+                "content_type": "call",
+                "timezone": "America/Chicago",
+                "format": "json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CSV by default, or JSON with `format: \"json\"`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "results": [
+                      {
+                        "type": "call",
+                        "timestamp": "2026-12-01 09:04:05",
+                        "agent_name": "Jordan Lee",
+                        "filename": "call-0142.mp3",
+                        "reason_for_call": "Quote request",
+                        "total_score": 86,
+                        "call_transcript": "Agent: Thanks for calling...",
+                        "score_details": {
+                          "greeting_score": 1,
+                          "greeting_justification": "Agent greeted the caller by name."
+                        },
+                        "metadata": {
+                          "campaign": "Final Expense"
+                        }
+                      }
+                    ],
+                    "dashboard_metadata_columns": [
+                      "campaign"
+                    ]
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
+    },
+    "/dashboard/analytics/exports/agent-metric-breakdown": {
+      "post": {
+        "summary": "Complete Analytics Export",
+        "description": "Exports pass and fail rates by agent and rubric metric. JSON includes one row per agent and metric.",
+        "tags": [
+          "Dashboard"
+        ],
+        "x-mint": {
+          "href": "/api-reference/dashboard/analytics-exports:-agent-metric-breakdown",
+          "metadata": {"sidebarTitle": "Complete Analytics Export"},
+          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-team-view",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "start_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "Start of the range (`YYYY-MM-DD`)."
+                  },
+                  "end_date": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "End of the range (`YYYY-MM-DD`)."
+                  },
+                  "content_type": {
+                    "type": "string",
+                    "enum": [
+                      "call",
+                      "document",
+                      "all"
+                    ],
+                    "default": "call",
+                    "description": "Calls, documents, or both."
+                  },
+                  "timezone": {
+                    "type": "string",
+                    "default": "UTC",
+                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                  },
+                  "team_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Only include agents on this team."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "json"
+                    ],
+                    "default": "csv",
+                    "description": "Export format. Defaults to `csv`."
+                  }
+                },
+                "required": [
+                  "start_date",
+                  "end_date"
+                ]
+              },
+              "example": {
+                "start_date": "2026-12-01",
+                "end_date": "2026-12-21",
+                "content_type": "call",
+                "timezone": "America/Chicago",
+                "format": "json"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "CSV by default, or JSON with `format: \"json\"`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardEnvelope"
+                },
+                "example": {
+                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
+                  "statusCode": "SP100",
+                  "statusMessage": "Success",
+                  "data": {
+                    "rows": [
+                      {
+                        "agent_name": "Jordan Lee",
+                        "item_count": 212,
+                        "avg_score": 84.6,
+                        "type": "call",
+                        "avg_silence": 1.8,
+                        "avg_long_pause_count": 2.1,
+                        "avg_interrupt_count": 0.7,
+                        "avg_duration_minutes": 6.9,
+                        "best_score": 100,
+                        "worst_score": 41,
+                        "days_active": 19,
+                        "metric": "Greeting",
+                        "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+                        "total_items_with_metric": 180,
+                        "pass_items": 171,
+                        "fail_items": 9,
+                        "pass_rate_pct": 95,
+                        "fail_rate_pct": 5
+                      }
+                    ]
+                  }
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid credentials, or an expired access token."
+          },
+          "403": {
+            "description": "The `x-team-view` team is not in your organization."
+          }
+        }
+      }
     }
   },
   "components": {
@@ -651,8 +1974,8 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "API Key",
-        "description": "API key obtained from the EmberQA dashboard under the \"Integrations\" tab"
+        "bearerFormat": "API key or access token",
+        "description": "Your API key (EmberQA dashboard, \"Integrations\" tab) or a short-lived access token from `POST /auth/token`. Use the access token anywhere the request is made from a browser, so the API key never leaves your server."
       }
     },
     "schemas": {
@@ -1189,6 +2512,46 @@
           },
           "doc": {
             "$ref": "#/components/schemas/WorkflowRunDetails"
+          }
+        }
+      },
+      "DashboardEnvelope": {
+        "type": "object",
+        "description": "Standard JSON response for dashboard requests.",
+        "properties": {
+          "requestID": {
+            "type": "string",
+            "description": "ID of this request, for support."
+          },
+          "statusCode": {
+            "type": "string",
+            "description": "`SP100` on success."
+          },
+          "statusMessage": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object",
+            "description": "The endpoint's data; see the example."
+          }
+        }
+      },
+      "TokenResponse": {
+        "type": "object",
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "description": "Send as `Authorization: Bearer <access_token>`."
+          },
+          "token_type": {
+            "type": "string",
+            "enum": [
+              "Bearer"
+            ]
+          },
+          "expires_in": {
+            "type": "integer",
+            "description": "Seconds until the token expires (900, 15 minutes)."
           }
         }
       }
