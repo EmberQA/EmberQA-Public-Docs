@@ -19,11 +19,11 @@
     "/scoring/submitRecording": {
       "post": {
         "summary": "Submit Call Recording (Audio File Upload)",
-        "description": "Submit a call recording for scoring and analysis by uploading an audio file with multipart form data.",
+        "description": "Uploads an audio file for scoring. Send the file as `multipart/form-data`.",
         "operationId": "submitRecordingAudioFileUpload",
         "tags": ["Calls"],
         "x-mint": {
-          "content": "## Audio Requirements\n\nBefore submitting recordings, ensure they meet these requirements:\n\n- **Supported formats:** MP3, WAV\n- **Maximum file size:** 100MB\n- **Audio quality:** Minimum 8kHz sample rate recommended"
+          "content": "Use an MP3 or WAV file up to 100 MB. We recommend a sample rate of at least 8 kHz.\n\nTo include a transcript, send either `transcript_url` or `transcript_text`."
         },
         "x-codeSamples": [
           {
@@ -79,7 +79,7 @@
         },
         "responses": {
           "202": {
-            "description": "File Accepted",
+            "description": "Accepted for processing.",
             "content": {
               "application/json": {
                 "schema": {
@@ -92,7 +92,7 @@
             }
           },
           "400": {
-            "description": "Bad Request",
+            "description": "Invalid request parameters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -105,7 +105,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized",
+            "description": "Missing, invalid, or expired credentials.",
             "content": {
               "application/json": {
                 "schema": {
@@ -118,7 +118,7 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "The file could not be processed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -131,7 +131,7 @@
             }
           },
           "500": {
-            "description": "Internal Server Error",
+            "description": "Internal server error.",
             "content": {
               "application/json": {
                 "schema": {
@@ -152,8 +152,8 @@
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
-        "bearerFormat": "API Key",
-        "description": "API key obtained from the EmberQA dashboard under the \"Integrations\" tab"
+        "bearerFormat": "API key or access token",
+        "description": "Your API key or access token."
       }
     },
     "schemas": {
@@ -164,38 +164,38 @@
           "file": {
             "type": "string",
             "format": "binary",
-            "description": "Audio file upload (MP3 or WAV, max 100MB)"
+            "description": "MP3 or WAV file, up to 100 MB."
           },
           "agent_name": {
             "type": "string",
-            "description": "Name of the agent who handled the call",
+            "description": "Name of the agent who handled the call.",
             "example": "Jane D"
           },
           "language": {
             "type": "string",
-            "description": "Language code for the call audio. Defaults to English (\"en\") if not provided.",
+            "description": "Language spoken on the call. Use a two-letter language code or `cmn` for Mandarin.",
             "example": "en"
           },
           "is_inbound": {
             "type": "boolean",
             "nullable": true,
             "default": true,
-            "description": "Boolean flag indicating whether the call was inbound. Defaults to true when omitted.",
+            "description": "Set to `false` for outbound calls.",
             "example": true
           },
           "transcript_url": {
             "type": "string",
             "format": "uri",
-            "description": "Optional publicly accessible URL to a plain text transcript file."
+            "description": "URL of a plain text transcript."
           },
           "transcript_text": {
             "type": "string",
-            "description": "Optional inline plain text transcript.",
+            "description": "Transcript as plain text.",
             "example": "Speaker 0: Thank you for calling EmberQA.\nSpeaker 1: Hi, I need help with my order."
           },
           "metadata": {
             "type": "string",
-            "description": "Optional stringified JSON metadata object.\n\nExample: `{\"example_property\":\"example_value\",\"example_property2\":\"example_value2\"}`"
+            "description": "JSON object encoded as a string, such as `{\"campaign\":\"renewals\"}`."
           }
         }
       },

@@ -1,26 +1,44 @@
 ---
 title: "API Introduction"
-description: "EmberQA API"
+description: "Score calls and documents, extract data from files, and query your organization's analytics."
 ---
 
-## Overview
+## Make your first request
 
-Use the EmberQA API to submit calls and documents for scoring, run workflows, and retrieve analytics.
+All endpoints use `POST`. The base URL is `https://api.emberqa.com/api`.
 
-## Authentication
-
-Send your API key or access token in the `Authorization` header.
-
-Get your API key from the EmberQA dashboard under the **Integrations** tab.
+Set `EMBERQA_API_KEY` to your [API key](/api-reference/authentication). Run this request from your server to list your extraction templates.
 
 ```bash
-Authorization: Bearer YOUR_API_KEY
+curl -X POST https://api.emberqa.com/api/workflows/extractionTemplates/getAll \
+  -H "Authorization: Bearer $EMBERQA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{}'
 ```
 
-If you call the API from a browser, use an access token instead of your API key. See [Authentication](/api-reference/authentication).
+If your organization has no templates, the API returns `200 OK` with an empty list.
 
-## Base URL
-
+```json
+{ "docs": [] }
 ```
-https://api.emberqa.com/api
+
+## Request fields
+
+Use `snake_case` for parameters such as `days_back` and `include_today`. EmberQA preserves the casing of your custom metadata keys.
+
+## Responses
+
+| HTTP status | What to do |
+| --- | --- |
+| `200 OK` | Read the result from the response body. Analytics exports return CSV unless you set `format` to `json`. |
+| `202 Accepted` | Processing continues after the request returns. Use [webhooks](/webhooks) for completion notifications. |
+| `400 Bad Request` | Check the field names, types, and required values. |
+| `401 Unauthorized` | Check the bearer credential. If the token expired, [generate a new one](/api-reference/authentication/get-an-access-token). |
+| `403 Forbidden` | Check that the selected team belongs to your organization. |
+| `404 Not Found` | Check the endpoint path and resource ID. |
+
+For example, a request with an invalid API key returns `401 Unauthorized`.
+
+```json
+{ "error": "Invalid API key" }
 ```

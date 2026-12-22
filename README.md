@@ -41,3 +41,9 @@ Install our GitHub app from your [dashboard](https://dashboard.mintlify.com/sett
 
 ### Resources
 - [Mintlify documentation](https://mintlify.com/docs)
+
+## Public API conventions
+
+Use `snake_case` for public request parameters and API-defined JSON fields. Translate names in the backend's public route wrappers so internal handlers can keep their existing interfaces. Preserve customer-defined metadata and extraction keys, HTTP header names, and endpoint paths.
+
+Follow Submit Call for response handling. Use the HTTP status for the outcome, return the result directly on success, and use `{"error": "…"}` for failures. Keep internal status codes out of public schemas and examples. Use `200` for completed reads and `202` for accepted background jobs.

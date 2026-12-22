@@ -1,8 +1,8 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "EmberQA Call Scoring API",
-    "description": "Submit call recordings programmatically for scoring and analysis. This API allows you to integrate call scoring directly into your existing systems and workflows.\n\n## Authentication\nAll requests require a Bearer token in the Authorization header. API keys are provided on the EmberQA dashboard under the \"Integrations\" tab.\n\n## Audio Requirements\n- **Supported formats:** MP3, WAV\n- **Maximum file size:** 100MB\n- **Audio quality:** Minimum 8kHz sample rate recommended",
+    "title": "EmberQA API",
+    "description": "Score calls and documents, run extraction workflows, and retrieve analytics.",
     "version": "1.0.0",
     "contact": {
       "name": "EmberQA Support",
@@ -24,13 +24,13 @@
     "/scoring/submitRecording": {
       "post": {
         "summary": "Submit Call Recording",
-        "description": "Submit a call recording for scoring and analysis by providing exactly one of an audio URL, a transcript URL, or inline transcript text.",
+        "description": "Queues a call for scoring. For transcript-only submissions, include `duration_seconds`.",
         "operationId": "submitRecording",
         "tags": [
           "Scoring"
         ],
         "x-mint": {
-          "content": "## Audio Requirements\n\nBefore submitting recordings, ensure they meet these requirements:\n\n- **Supported formats:** MP3, WAV\n- **Maximum file size:** 100MB\n- **Audio quality:** Minimum 8kHz sample rate recommended"
+          "content": "Use an MP3 or WAV file up to 100 MB. We recommend a sample rate of at least 8 kHz.\n\nTo include a transcript, send either `transcript_url` or `transcript_text`."
         },
         "security": [
           {
@@ -63,7 +63,7 @@
         },
         "responses": {
           "202": {
-            "description": "File Accepted",
+            "description": "Accepted for processing.",
             "content": {
               "application/json": {
                 "schema": {
@@ -76,7 +76,7 @@
             }
           },
           "400": {
-            "description": "Bad Request - Invalid parameters or file format",
+            "description": "Invalid request parameters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -86,7 +86,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized - Invalid or missing API key",
+            "description": "Missing, invalid, or expired credentials.",
             "content": {
               "application/json": {
                 "schema": {
@@ -96,7 +96,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large - File exceeds 100MB limit",
+            "description": "The file exceeds 100 MB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -106,7 +106,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type - File format not supported",
+            "description": "Unsupported file format.",
             "content": {
               "application/json": {
                 "schema": {
@@ -121,13 +121,13 @@
     "/scoring/submitDocument": {
       "post": {
         "summary": "Submit Document",
-        "description": "Submit a document for scoring and analysis by providing a publicly accessible URL to the PDF file.",
+        "description": "Queues one or more PDFs for scoring. Send a single URL or an array of URLs in `media_url`.",
         "operationId": "submitDocument",
         "tags": [
           "Scoring"
         ],
         "x-mint": {
-          "content": "## Document Requirements\n\nBefore submitting documents, ensure they meet these requirements:\n\n- **Supported formats:** PDF\n- **Maximum file size:** 100MB"
+          "content": "Each PDF must be 100 MB or smaller. For private files, use presigned URLs that remain valid until EmberQA downloads the files."
         },
         "security": [
           {
@@ -173,7 +173,7 @@
         },
         "responses": {
           "202": {
-            "description": "File Accepted",
+            "description": "Accepted for processing.",
             "content": {
               "application/json": {
                 "schema": {
@@ -186,7 +186,7 @@
             }
           },
           "400": {
-            "description": "Bad Request - Invalid parameters or file format",
+            "description": "Invalid request parameters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -196,7 +196,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized - Invalid or missing API key",
+            "description": "Missing, invalid, or expired credentials.",
             "content": {
               "application/json": {
                 "schema": {
@@ -206,7 +206,7 @@
             }
           },
           "413": {
-            "description": "Payload Too Large - File exceeds 100MB limit",
+            "description": "The file exceeds 100 MB.",
             "content": {
               "application/json": {
                 "schema": {
@@ -216,7 +216,7 @@
             }
           },
           "415": {
-            "description": "Unsupported Media Type - File format not supported",
+            "description": "Unsupported file format.",
             "content": {
               "application/json": {
                 "schema": {
@@ -231,7 +231,7 @@
     "/workflows/extractionTemplates/getById": {
       "post": {
         "summary": "Get Extraction Template by ID",
-        "description": "Retrieve a single extraction template by its unique identifier. Use this to get the evaluation_schema and details of a specific template before submitting workflows.",
+        "description": "Returns the template name, fields, and extraction instructions.",
         "operationId": "getExtractionTemplateById",
         "tags": [
           "Extraction Templates"
@@ -256,15 +256,13 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully retrieved extraction template",
+            "description": "Extraction template",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExtractionTemplateResponse"
                 },
                 "example": {
-                  "statusCode": "SUCCESS",
-                  "statusMessage": "Successfully retrieved extraction template",
                   "doc": {
                     "id": "123e4567-e89b-12d3-a456-426614174000",
                     "org_id": "org-abc123",
@@ -278,25 +276,17 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Unauthorized - Invalid or missing API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Error401"
           },
           "404": {
-            "description": "Extraction template not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
@@ -304,7 +294,7 @@
     "/workflows/extractionTemplates/getAll": {
       "post": {
         "summary": "List All Extraction Templates",
-        "description": "Retrieve all extraction templates available for your organization. Use this to discover available templates for workflow submissions.",
+        "description": "Lists your organization's extraction templates in alphabetical order by name.",
         "operationId": "getAllExtractionTemplates",
         "tags": [
           "Extraction Templates"
@@ -327,15 +317,13 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully retrieved extraction templates",
+            "description": "Extraction templates",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExtractionTemplatesListResponse"
                 },
                 "example": {
-                  "statusCode": "SUCCESS",
-                  "statusMessage": "Successfully retrieved extraction templates",
                   "docs": [
                     {
                       "id": "123e4567-e89b-12d3-a456-426614174000",
@@ -350,15 +338,14 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Unauthorized - Invalid or missing API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
@@ -366,13 +353,13 @@
     "/workflows/submit": {
       "post": {
         "summary": "Submit Workflow",
-        "description": "Submit one or more files for data extraction using a predefined extraction template. This is an asynchronous operation - files are queued for processing and you must poll the status endpoint to get results.",
+        "description": "Queues one or more files for extraction using the specified template.",
         "operationId": "submitWorkflow",
         "tags": [
           "Workflow Submission"
         ],
         "x-mint": {
-          "content": "## Important Notes\n\n- This is an **async operation** - the response means the files are accepted for processing\n- Use the returned `doc_id` with `/runs/getDetails` to check processing status\n- `file_urls` must be publicly accessible or use presigned URLs\n- Processing time varies by file size and complexity\n\n## Supported File Formats\n\n- **Images:** PNG, JPG, JPEG, GIF, WEBP\n- **Documents:** PDF"
+          "content": "Submit PDFs or images (PNG, JPEG, GIF, or WebP) using public or presigned URLs.\n\nA `202` response confirms receipt. To check the result, send the returned `doc_id` as `id` to `POST /workflows/runs/getDetails`."
         },
         "security": [
           {
@@ -405,7 +392,7 @@
         },
         "responses": {
           "202": {
-            "description": "Workflow accepted for processing",
+            "description": "Accepted for processing.",
             "content": {
               "application/json": {
                 "schema": {
@@ -419,7 +406,7 @@
             }
           },
           "400": {
-            "description": "Bad Request - Invalid parameters or missing required fields",
+            "description": "Invalid request parameters.",
             "content": {
               "application/json": {
                 "schema": {
@@ -429,7 +416,7 @@
             }
           },
           "401": {
-            "description": "Unauthorized - Invalid or missing API key",
+            "description": "Missing, invalid, or expired credentials.",
             "content": {
               "application/json": {
                 "schema": {
@@ -444,13 +431,13 @@
     "/workflows/runs/getData": {
       "post": {
         "summary": "Query Workflow Runs",
-        "description": "Retrieve a paginated list of workflow runs with optional filtering. Use this to search for runs by status, date range, template, or custom metadata fields.",
+        "description": "Lists workflow runs, newest first. Filter by submission time, status, template, run name, or metadata.",
         "operationId": "getWorkflowsData",
         "tags": [
           "Workflow Runs"
         ],
         "x-mint": {
-          "content": "## Filtering Options\n\n### Status Values\n- `pending` - Queued for processing\n- `processing` - Currently being processed\n- `completed` - Successfully completed\n- `failed` - Processing failed\n\n### Metadata Filters\nSearch by custom metadata fields you provided during submission.\n\n**Supported operators:** `=`, `!=`, `>`, `<`, `>=`, `<=`"
+          "content": "Use `filters.filename` to search by the `run_id` you supplied at submission. For example, `invoice` matches both `Invoice-102` and `Invoice-103`."
         },
         "security": [
           {
@@ -468,9 +455,9 @@
                 "page": 1,
                 "limit": 50,
                 "filters": {
-                  "startTime": "2024-01-01T00:00:00Z",
-                  "endTime": "2024-12-31T23:59:59Z",
-                  "status": "completed",
+                  "start_time": "2024-01-01T00:00:00Z",
+                  "end_time": "2024-12-31T23:59:59Z",
+                  "status": "complete",
                   "extraction_template_id": "123e4567-e89b-12d3-a456-426614174000"
                 },
                 "metadata_filters": [
@@ -486,43 +473,40 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully retrieved workflow runs",
+            "description": "Page of workflow runs",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkflowsGetDataResponse"
                 },
                 "example": {
-                  "statusCode": "SUCCESS",
-                  "statusMessage": "Successfully retrieved workflow runs",
                   "docs": [
                     {
                       "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
                       "filename": "insurance-verification",
-                      "status": "completed",
+                      "status": "complete",
                       "created_time": "2024-01-15T10:30:00Z",
                       "output_schema": {}
                     }
                   ],
                   "pagination": {
-                    "currentPage": 1,
-                    "totalPages": 5,
-                    "totalCount": 243,
+                    "current_page": 1,
+                    "total_pages": 5,
+                    "total_count": 243,
                     "limit": 50
                   }
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Unauthorized - Invalid or missing API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Error401"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
@@ -530,13 +514,13 @@
     "/workflows/runs/getDetails": {
       "post": {
         "summary": "Get Workflow Run Details",
-        "description": "Retrieve detailed information for a specific workflow run including processing status and extraction results. Use this to check if processing is complete and get the extracted data.",
+        "description": "Returns the status and extracted fields for one workflow run.",
         "operationId": "getWorkflowDetails",
         "tags": [
           "Workflow Runs"
         ],
         "x-mint": {
-          "content": "## Status Values\n\n| Status | Description |\n|--------|-------------|\n| `pending` | Queued for processing |\n| `processing` | Currently being processed |\n| `completed` | Successfully completed - check `output_schema` for results |\n| `failed` | Processing failed - check `failure_reason` for details |\n\n## Result Data\n\nWhen status is `completed`, the response includes:\n- `output_schema` - Extracted data where each field contains a `value` and `reasoning`\n- `supportingDocs` - Array of processed files with presigned download URLs\n\n## Output Schema Format\n\nEach field in `output_schema` returns an object with:\n- `value` - The extracted data (string or null if not found)\n- `reasoning` - Explanation of how/why the value was extracted"
+          "content": "| Run status | Result |\n| --- | --- |\n| `pending` | The run is queued. |\n| `processing` | Extraction is in progress. |\n| `complete` | Read the extracted values in `doc.output_schema`. |\n| `failed` | Check `doc.failure_reason`. |"
         },
         "security": [
           {
@@ -558,22 +542,20 @@
         },
         "responses": {
           "200": {
-            "description": "Successfully retrieved workflow run details",
+            "description": "Workflow run",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorkflowDetailsResponse"
                 },
                 "examples": {
-                  "completed": {
+                  "complete": {
                     "summary": "Completed workflow",
                     "value": {
-                      "statusCode": "SUCCESS",
-                      "statusMessage": "Successfully retrieved workflow run details",
                       "doc": {
                         "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
                         "filename": "Contract-12345-Review",
-                        "status": "completed",
+                        "status": "complete",
                         "created_time": "2024-01-15T10:30:00Z",
                         "metadata": {
                           "example_property": "example_value",
@@ -597,11 +579,11 @@
                             "reasoning": "Found in payment terms section on page 2"
                           }
                         },
-                        "supportingDocs": [
+                        "supporting_docs": [
                           {
                             "id": "doc-123",
                             "filename": "contract-page-1.jpg",
-                            "filenameUrl": "https://storage.example.com/..."
+                            "filename_url": "https://storage.example.com/..."
                           }
                         ]
                       }
@@ -610,7 +592,6 @@
                   "failed": {
                     "summary": "Failed workflow",
                     "value": {
-                      "statusCode": "SUCCESS",
                       "doc": {
                         "id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
                         "status": "failed",
@@ -622,25 +603,17 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Unauthorized - Invalid or missing API key",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Error401"
           },
           "404": {
-            "description": "Workflow run not found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Error404"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
@@ -648,13 +621,13 @@
     "/auth/token": {
       "post": {
         "summary": "Get an access token",
-        "description": "Generates an access token with the same permissions as your API key. The token expires after 15 minutes.",
+        "description": "Creates a bearer token with the same permissions as your API key. The token expires in 15 minutes.",
         "tags": [
           "Authentication"
         ],
         "security": [
           {
-            "BearerAuth": []
+            "ApiKeyOnly": []
           }
         ],
         "responses": {
@@ -674,7 +647,7 @@
             }
           },
           "401": {
-            "description": "A valid API key is required. This endpoint does not accept access tokens.",
+            "description": "A valid API key is required.",
             "content": {
               "application/json": {
                 "schema": {
@@ -691,15 +664,15 @@
     },
     "/dashboard/analytics/overview": {
       "post": {
-        "summary": "Summary",
-        "description": "Returns scoring totals, score distribution, and daily trends.",
+        "summary": "Scoring Summary",
+        "description": "Returns scoring totals, a score distribution, and a time series of scores, volume, and call duration.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-overview:-summary",
-          "metadata": {"sidebarTitle": "Summary"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
+          "metadata": {"sidebarTitle": "Scoring Summary"},
+          "content": "[Open Overview](https://app.emberqa.com/dashboard/analytics?tab=0)"
         },
         "security": [
           {
@@ -714,7 +687,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -723,6 +696,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "content_type": {
                     "type": "string",
@@ -732,25 +706,28 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both."
+                    "description": "Select calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
                   "agent_name": {
                     "type": "string",
-                    "description": "Only include this agent."
+                    "description": "Agent name from [List Agents](/api-reference/organization/list-agents)."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
-                  "daysBack": {
+                  "days_back": {
                     "type": "integer",
-                    "description": "Days of daily trends to include."
+                    "minimum": 1,
+                    "maximum": 365,
+                    "default": 7,
+                    "description": "Number of calendar days through today. An explicit date range overrides this value."
                   },
                   "bucket": {
                     "type": "string",
@@ -762,17 +739,17 @@
                       "year"
                     ],
                     "default": "day",
-                    "description": "Size of each time bucket."
+                    "description": "Groups `daily_trends` by hour for 1–2 days, by day for 3–90 days, and by week for longer ranges unless specified."
                   },
                   "start_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "Start of the range (`YYYY-MM-DD`)."
+                    "description": "First date to include (YYYY-MM-DD). Requires `end_date`."
                   },
                   "end_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "End of the range (`YYYY-MM-DD`)."
+                    "description": "Last date to include (YYYY-MM-DD). Requires `start_date`."
                   },
                   "rubric_ids": {
                     "type": "array",
@@ -780,82 +757,110 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "description": "Only include items scored with these rubrics."
+                    "description": "Includes items scored with any of the selected rubrics. Use IDs from [List Rubrics](/api-reference/organization/list-rubrics)."
                   },
-                  "hasRedFlag": {
-                    "type": "boolean"
+                  "has_red_flag": {
+                    "type": "boolean",
+                    "description": "Set to `true` for flagged items or `false` for unflagged items. Omit to include both."
                   },
-                  "redFlagCriteriaIds": {
+                  "red_flag_criteria_ids": {
                     "type": "array",
                     "items": {
                       "type": "string",
                       "format": "uuid"
-                    }
+                    },
+                    "description": "Includes items flagged by any of the selected criteria. Use IDs from [List Red Flag Criteria](/api-reference/organization/list-red-flag-criteria). Overrides `has_red_flag`."
                   }
                 }
               },
               "example": {
                 "content_type": "all",
                 "timezone": "America/Chicago",
-                "daysBack": 30
+                "days_back": 7
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Analytics for the selected filters.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
-                },
-                "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "timezone": "America/Chicago",
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string",
+                      "description": "Time zone used for date boundaries."
+                    },
                     "totals_30_days": {
-                      "total_items": 1240,
-                      "completed_items": 1236,
-                      "processing_items": 4,
-                      "average_score": 82.4,
-                      "type": "all"
+                      "type": "object",
+                      "description": "Scoring totals for the selected date range."
                     },
                     "totals_24_hours": {
-                      "total_items": 38,
-                      "completed_items": 37,
-                      "processing_items": 1,
-                      "average_score": 84.1,
-                      "type": "all"
+                      "type": "object",
+                      "description": "Same totals as `totals_30_days` for the selected date range."
                     },
                     "score_distribution": {
-                      "0_50": 41,
-                      "51_70": 166,
-                      "71_85": 512,
-                      "86_100": 521,
-                      "type": "all"
+                      "type": "object",
+                      "description": "Scored items by score range for the selected date range."
                     },
-                    "daily_trends": [
-                      {
-                        "date": "2026-12-01",
-                        "item_count": 44,
-                        "avg_score": 83.2,
-                        "avg_duration": 395,
-                        "type": "all"
-                      }
-                    ]
+                    "daily_trends": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "One entry per interval with scored items. `avg_duration` is the average call duration in seconds, or `null` when unavailable.\n\n**ⓘ Dashboard** — Each chart highlights the latest interval. The duration chart appears only when calls are included."
+                    }
                   }
+                },
+                "example": {
+                  "timezone": "America/Chicago",
+                  "totals_30_days": {
+                    "total_items": 37,
+                    "completed_items": 37,
+                    "processing_items": 1,
+                    "average_score": 84.1,
+                    "type": "all"
+                  },
+                  "totals_24_hours": {
+                    "total_items": 37,
+                    "completed_items": 37,
+                    "processing_items": 1,
+                    "average_score": 84.1,
+                    "type": "all"
+                  },
+                  "score_distribution": {
+                    "0_50": 1,
+                    "51_70": 4,
+                    "71_85": 11,
+                    "86_100": 21,
+                    "type": "all"
+                  },
+                  "daily_trends": [
+                    {
+                      "date": "2026-12-01",
+                      "item_count": 37,
+                      "avg_score": 84.1,
+                      "avg_duration": 395,
+                      "type": "all"
+                    }
+                  ]
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
@@ -863,14 +868,14 @@
     "/dashboard/analytics/overview/agent-performance": {
       "post": {
         "summary": "Agent Performance",
-        "description": "Returns the number of scored items and average score for each agent.",
+        "description": "Returns each agent’s scored item count and average score for the selected period.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-overview:-agent-performance",
           "metadata": {"sidebarTitle": "Agent Performance"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
+          "content": "[Open Overview](https://app.emberqa.com/dashboard/analytics?tab=0)"
         },
         "security": [
           {
@@ -885,7 +890,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -894,6 +899,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "content_type": {
                     "type": "string",
@@ -903,9 +909,9 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both."
+                    "description": "Select calls, documents, or both."
                   },
-                  "timePeriod": {
+                  "time_period": {
                     "type": "string",
                     "enum": [
                       "24h",
@@ -914,36 +920,38 @@
                       "30d",
                       "1y"
                     ],
-                    "default": "24h"
+                    "default": "7d",
+                    "description": "Reporting period ending today. An explicit date range overrides this value."
                   },
                   "start_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "Start of the range (`YYYY-MM-DD`)."
+                    "description": "First date to include (YYYY-MM-DD). Requires `end_date`."
                   },
                   "end_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "End of the range (`YYYY-MM-DD`)."
+                    "description": "Last date to include (YYYY-MM-DD). Requires `start_date`."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
-                  "minItemCount": {
+                  "min_item_count": {
                     "type": "integer",
-                    "default": 1,
-                    "description": "Leave out agents with fewer items."
+                    "minimum": 1,
+                    "default": 5,
+                    "description": "Minimum number of scored items per agent."
                   },
                   "agent_name": {
                     "type": "string",
-                    "description": "Only include this agent."
+                    "description": "Agent name from [List Agents](/api-reference/organization/list-agents)."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
                   "rubric_ids": {
                     "type": "array",
@@ -951,65 +959,82 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "description": "Only include items scored with these rubrics."
+                    "description": "Includes items scored with any of the selected rubrics. Use IDs from [List Rubrics](/api-reference/organization/list-rubrics)."
                   }
                 }
               },
               "example": {
                 "content_type": "all",
-                "timePeriod": "30d"
+                "time_period": "7d"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Analytics for the selected filters.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "time_period": {
+                      "type": "string",
+                      "description": "Requested reporting period."
+                    },
+                    "agent_performance": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "One entry per qualifying agent. Additional statistics depend on content type and organization settings.\n\n**ⓘ Dashboard** — The table hides blank names and `Unknown Agent`."
+                    },
+                    "policy_printer_stats_enabled": {
+                      "type": "boolean",
+                      "description": "Included only when Policy Printer statistics are enabled."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "timePeriod": "30d",
-                    "policy_printer_stats_enabled": false,
-                    "agent_performance": [
-                      {
-                        "agent_name": "Jordan Lee",
-                        "item_count": 212,
-                        "avg_score": 84.6,
-                        "type": "all"
-                      }
-                    ]
-                  }
+                  "time_period": "7d",
+                  "agent_performance": [
+                    {
+                      "agent_name": "Jordan Lee",
+                      "item_count": 212,
+                      "avg_score": 84.6,
+                      "type": "all"
+                    }
+                  ]
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     },
     "/dashboard/analytics/overview/metric-pass-rates": {
       "post": {
-        "summary": "Strengths and Areas For Improvement",
-        "description": "Returns the pass rate for each rubric metric for a single agent.",
+        "summary": "Agent Metric Pass Rates",
+        "description": "Returns an agent’s scored metrics, ordered by pass rate from highest to lowest.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-overview:-metric-pass-rates",
-          "metadata": {"sidebarTitle": "Strengths and Areas For Improvement"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=0)"
+          "metadata": {"sidebarTitle": "Agent Metric Pass Rates"},
+          "content": "[Open Overview](https://app.emberqa.com/dashboard/analytics?tab=0)"
         },
         "security": [
           {
@@ -1024,7 +1049,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -1033,10 +1058,11 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "agent_name": {
                     "type": "string",
-                    "description": "Agent name."
+                    "description": "Agent name from [List Agents](/api-reference/organization/list-agents)."
                   },
                   "content_type": {
                     "type": "string",
@@ -1046,32 +1072,33 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both."
+                    "description": "Select calls, documents, or both."
                   },
                   "days_back": {
                     "type": "integer",
                     "default": 7,
-                    "maximum": 30
+                    "maximum": 30,
+                    "description": "Number of calendar days through today. An explicit date range overrides this value."
                   },
                   "start_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "Start of the range (`YYYY-MM-DD`)."
+                    "description": "First date to include (YYYY-MM-DD). Requires `end_date`."
                   },
                   "end_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "End of the range (`YYYY-MM-DD`)."
+                    "description": "Last date to include (YYYY-MM-DD). Requires `start_date`."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   }
                 },
                 "required": [
@@ -1081,62 +1108,96 @@
               "example": {
                 "agent_name": "Jordan Lee",
                 "content_type": "all",
-                "days_back": 30
+                "days_back": 7
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Analytics for the selected filters.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "agent_name": {
+                      "type": "string"
+                    },
+                    "days_back": {
+                      "type": "integer",
+                      "description": "Number of days requested."
+                    },
+                    "start_date": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "Date used for the report."
+                    },
+                    "end_date": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "Date used for the report."
+                    },
+                    "metrics": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "metric": { "type": "string", "description": "Metric name." },
+                          "metric_id": { "type": "string", "description": "Metric identifier." },
+                          "total_items_with_metric": { "type": "integer", "description": "Number of items scored on this metric." },
+                          "pass_items": { "type": "integer", "description": "Number of items with a metric score above zero." },
+                          "pass_rate_pct": { "type": "number", "description": "Percentage of scored items that passed this metric." }
+                        }
+                      },
+                      "description": "One entry per metric with a recorded score.\n\n**ⓘ Dashboard** — **Strengths** shows the highest pass rates. **Areas for Improvement** shows the lowest remaining rates below 90%. Each list shows up to five metrics."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "agent_name": "Jordan Lee",
-                    "days_back": 30,
-                    "start_date": "2026-11-21",
-                    "end_date": "2026-12-21",
-                    "metrics": [
-                      {
-                        "metric": "Greeting",
-                        "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
-                        "total_items_with_metric": 180,
-                        "pass_items": 171,
-                        "pass_rate_pct": 95
-                      }
-                    ]
-                  }
+                  "agent_name": "Jordan Lee",
+                  "days_back": 7,
+                  "start_date": "2026-12-01",
+                  "end_date": "2026-12-07",
+                  "metrics": [
+                    {
+                      "metric": "Greeting",
+                      "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+                      "total_items_with_metric": 180,
+                      "pass_items": 171,
+                      "pass_rate_pct": 95
+                    }
+                  ]
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     },
     "/dashboard/analytics/trends/daily": {
       "post": {
-        "summary": "Daily Average Score and Scored Volume",
-        "description": "Returns item count, average score, and average duration by time interval.",
+        "summary": "Scoring Trends",
+        "description": "Returns the number of scored items, average score, and average call duration for each interval.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-trends:-volume-and-score",
-          "metadata": {"sidebarTitle": "Daily Average Score and Scored Volume"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
+          "metadata": {"sidebarTitle": "Scoring Trends"},
+          "content": "[Open Trends](https://app.emberqa.com/dashboard/analytics?tab=1)"
         },
         "security": [
           {
@@ -1151,7 +1212,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -1160,6 +1221,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "content_type": {
                     "type": "string",
@@ -1169,19 +1231,19 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both."
+                    "description": "Select calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
-                  "daysBack": {
+                  "days_back": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 365,
                     "default": 14,
-                    "description": "How many days to look back."
+                    "description": "Number of days to include. Defaults to 60 when `bucket` is `week`."
                   },
                   "bucket": {
                     "type": "string",
@@ -1193,17 +1255,17 @@
                       "year"
                     ],
                     "default": "day",
-                    "description": "Size of each time bucket."
+                    "description": "Groups results by day unless `days_back` is 60, in which case the default is `week`."
                   },
-                  "includeToday": {
+                  "include_today": {
                     "type": "boolean",
-                    "default": false,
-                    "description": "Include today's partial data."
+                    "default": true,
+                    "description": "Include partial results for today."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
                   "rubric_ids": {
                     "type": "array",
@@ -1211,14 +1273,14 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "description": "Only include items scored with these rubrics."
+                    "description": "Includes items scored with any of the selected rubrics. Use IDs from [List Rubrics](/api-reference/organization/list-rubrics)."
                   }
                 }
               },
               "example": {
                 "content_type": "all",
                 "timezone": "America/Chicago",
-                "daysBack": 30,
+                "days_back": 14,
                 "bucket": "day"
               }
             }
@@ -1226,54 +1288,75 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Analytics for the selected filters.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string",
+                      "description": "Time zone used for date boundaries."
+                    },
+                    "days_back": {
+                      "type": "integer",
+                      "description": "Number of days requested."
+                    },
+                    "bucket": {
+                      "type": "string"
+                    },
+                    "daily_trends": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "One entry per interval with scored items. `avg_duration` is the average call duration in seconds, or `null` when unavailable.\n\n**ⓘ Dashboard** — The Trends tab charts scores and volume separately. It weights average scores by item count when comparing periods."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "timezone": "America/Chicago",
-                    "daysBack": 30,
-                    "bucket": "day",
-                    "daily_trends": [
-                      {
-                        "date": "2026-12-01",
-                        "item_count": 44,
-                        "avg_score": 83.2,
-                        "avg_duration": 395,
-                        "type": "all"
-                      }
-                    ]
-                  }
+                  "timezone": "America/Chicago",
+                  "days_back": 14,
+                  "bucket": "day",
+                  "daily_trends": [
+                    {
+                      "date": "2026-12-01",
+                      "item_count": 44,
+                      "avg_score": 83.2,
+                      "avg_duration": 395,
+                      "type": "all"
+                    }
+                  ]
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     },
     "/dashboard/analytics/trends/metrics-missed": {
       "post": {
-        "summary": "All Agents Metric Performance Trends",
-        "description": "Returns the number of times each rubric metric was missed per interval.",
+        "summary": "Metric Miss Rates",
+        "description": "Returns the number and percentage of items that missed each metric in each interval.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-trends:-metrics-missed",
-          "metadata": {"sidebarTitle": "All Agents Metric Performance Trends"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
+          "metadata": {"sidebarTitle": "Metric Miss Rates"},
+          "content": "[Open Trends](https://app.emberqa.com/dashboard/analytics?tab=1)"
         },
         "security": [
           {
@@ -1288,7 +1371,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -1297,6 +1380,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "content_type": {
                     "type": "string",
@@ -1306,19 +1390,19 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both."
+                    "description": "Select calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
-                  "daysBack": {
+                  "days_back": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 365,
                     "default": 14,
-                    "description": "How many days to look back."
+                    "description": "Number of days to include. Defaults to 60 when `bucket` is `week`."
                   },
                   "bucket": {
                     "type": "string",
@@ -1330,17 +1414,17 @@
                       "year"
                     ],
                     "default": "day",
-                    "description": "Size of each time bucket."
+                    "description": "Groups results by day unless `days_back` is 60, in which case the default is `week`."
                   },
-                  "includeToday": {
+                  "include_today": {
                     "type": "boolean",
-                    "default": false,
-                    "description": "Include today's partial data."
+                    "default": true,
+                    "description": "Include partial results for today."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
                   "rubric_ids": {
                     "type": "array",
@@ -1348,14 +1432,14 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "description": "Only include items scored with these rubrics."
+                    "description": "Includes items scored with any of the selected rubrics. Use IDs from [List Rubrics](/api-reference/organization/list-rubrics)."
                   }
                 }
               },
               "example": {
                 "content_type": "all",
                 "timezone": "America/Chicago",
-                "daysBack": 30,
+                "days_back": 14,
                 "bucket": "day"
               }
             }
@@ -1363,59 +1447,80 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Analytics for the selected filters.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string",
+                      "description": "Time zone used for date boundaries."
+                    },
+                    "days_back": {
+                      "type": "integer",
+                      "description": "Number of days requested."
+                    },
+                    "bucket": {
+                      "type": "string"
+                    },
+                    "daily_metrics_missed": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "Intervals, newest first. Within each interval, metrics are sorted by miss rate from highest to lowest.\n\n**ⓘ Dashboard** — The chart shows success rates (`100 - miss_rate_pct`) for selected metrics. A 6.8% miss rate appears as 93.2% success. The improvement filter affects only the dashboard."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "timezone": "America/Chicago",
-                    "daysBack": 30,
-                    "bucket": "day",
-                    "daily_metrics_missed": [
-                      {
-                        "date": "2026-12-01",
-                        "metrics_missed": [
-                          {
-                            "metric": "Greeting",
-                            "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
-                            "total_items_with_metric": 44,
-                            "miss_items": 3,
-                            "miss_rate_pct": 6.8
-                          }
-                        ]
-                      }
-                    ]
-                  }
+                  "timezone": "America/Chicago",
+                  "days_back": 14,
+                  "bucket": "day",
+                  "daily_metrics_missed": [
+                    {
+                      "date": "2026-12-01",
+                      "metrics_missed": [
+                        {
+                          "metric": "Greeting",
+                          "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+                          "total_items_with_metric": 44,
+                          "miss_items": 3,
+                          "miss_rate_pct": 6.8
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     },
     "/dashboard/analytics/trends/agent-performance": {
       "post": {
-        "summary": "Agent Performance Trends",
-        "description": "Returns item counts and average scores by agent and time interval.",
+        "summary": "Agent Trends",
+        "description": "Returns each agent’s scored item count and average score by interval.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-trends:-agent-performance",
-          "metadata": {"sidebarTitle": "Agent Performance Trends"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=1)"
+          "metadata": {"sidebarTitle": "Agent Trends"},
+          "content": "[Open Trends](https://app.emberqa.com/dashboard/analytics?tab=1)"
         },
         "security": [
           {
@@ -1430,7 +1535,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -1439,6 +1544,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "content_type": {
                     "type": "string",
@@ -1448,19 +1554,19 @@
                       "all"
                     ],
                     "default": "all",
-                    "description": "Calls, documents, or both."
+                    "description": "Select calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
-                  "daysBack": {
+                  "days_back": {
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 365,
                     "default": 14,
-                    "description": "How many days to look back."
+                    "description": "Number of days to include. Defaults to 60 when `bucket` is `week`."
                   },
                   "bucket": {
                     "type": "string",
@@ -1472,17 +1578,17 @@
                       "year"
                     ],
                     "default": "day",
-                    "description": "Size of each time bucket."
+                    "description": "Groups results by day unless `days_back` is 60, in which case the default is `week`."
                   },
-                  "includeToday": {
+                  "include_today": {
                     "type": "boolean",
-                    "default": false,
-                    "description": "Include today's partial data."
+                    "default": true,
+                    "description": "Include partial results for today."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
                   "rubric_ids": {
                     "type": "array",
@@ -1490,19 +1596,19 @@
                       "type": "string",
                       "format": "uuid"
                     },
-                    "description": "Only include items scored with these rubrics."
+                    "description": "Includes items scored with any of the selected rubrics. Use IDs from [List Rubrics](/api-reference/organization/list-rubrics)."
                   },
                   "minimum_count": {
                     "type": "integer",
                     "default": 10,
-                    "description": "Leave out an agent from a bucket with fewer items than this."
+                    "description": "Minimum scored items per agent per interval. With `content_type` set to `all`, the API applies this threshold separately to calls and documents before combining results."
                   }
                 }
               },
               "example": {
                 "content_type": "all",
                 "timezone": "America/Chicago",
-                "daysBack": 30,
+                "days_back": 14,
                 "bucket": "day"
               }
             }
@@ -1510,58 +1616,79 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Analytics for the selected filters.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "timezone": {
+                      "type": "string",
+                      "description": "Time zone used for date boundaries."
+                    },
+                    "days_back": {
+                      "type": "integer",
+                      "description": "Number of days requested."
+                    },
+                    "bucket": {
+                      "type": "string"
+                    },
+                    "daily_agent_performance": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "Intervals, newest first. Each lists agents who met `minimum_count` during that interval.\n\n**ⓘ Dashboard** — The chart filters by agent and score change, omitting agents with no positive average in either period. The table weights scores by item count across the latest 7 intervals in Weekly view or up to 30 in Monthly view."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "timezone": "America/Chicago",
-                    "daysBack": 30,
-                    "bucket": "day",
-                    "daily_agent_performance": [
-                      {
-                        "date": "2026-12-01",
-                        "agent_performance": [
-                          {
-                            "agent_name": "Jordan Lee",
-                            "item_count": 12,
-                            "avg_score": 85.5,
-                            "type": "all"
-                          }
-                        ]
-                      }
-                    ]
-                  }
+                  "timezone": "America/Chicago",
+                  "days_back": 14,
+                  "bucket": "day",
+                  "daily_agent_performance": [
+                    {
+                      "date": "2026-12-01",
+                      "agent_performance": [
+                        {
+                          "agent_name": "Jordan Lee",
+                          "item_count": 12,
+                          "avg_score": 85.5,
+                          "type": "all"
+                        }
+                      ]
+                    }
+                  ]
                 }
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     },
     "/dashboard/analytics/exports/user-scores": {
       "post": {
-        "summary": "User Scores Export",
-        "description": "Exports item counts and average scores by agent.",
+        "summary": "User Scores",
+        "description": "Exports one row per agent with the number of scored items and average score.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-exports:-user-scores",
-          "metadata": {"sidebarTitle": "User Scores Export"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
+          "metadata": {"sidebarTitle": "User Scores"},
+          "content": "[Open Exports](https://app.emberqa.com/dashboard/analytics?tab=2)"
         },
         "security": [
           {
@@ -1576,7 +1703,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -1585,16 +1712,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "start_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "Start of the range (`YYYY-MM-DD`)."
+                    "description": "First date to include (YYYY-MM-DD). Omit both dates to export the current calendar month."
                   },
                   "end_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "End of the range (`YYYY-MM-DD`)."
+                    "description": "Last date to include (YYYY-MM-DD). Required with `start_date`."
                   },
                   "content_type": {
                     "type": "string",
@@ -1603,18 +1731,18 @@
                       "document",
                       "all"
                     ],
-                    "default": "call",
-                    "description": "Calls, documents, or both."
+                    "default": "all",
+                    "description": "Select calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
                   "format": {
                     "type": "string",
@@ -1623,18 +1751,14 @@
                       "json"
                     ],
                     "default": "csv",
-                    "description": "Export format. Defaults to `csv`."
+                    "description": "Set to `json` for a JSON response."
                   }
-                },
-                "required": [
-                  "start_date",
-                  "end_date"
-                ]
+                }
               },
               "example": {
                 "start_date": "2026-12-01",
-                "end_date": "2026-12-21",
-                "content_type": "call",
+                "end_date": "2026-12-31",
+                "content_type": "all",
                 "timezone": "America/Chicago",
                 "format": "json"
               }
@@ -1643,26 +1767,30 @@
         },
         "responses": {
           "200": {
-            "description": "CSV by default, or JSON with `format: \"json\"`.",
+            "description": "CSV file or JSON rows.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "user_scores": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "One row per agent. With `content_type` set to `all`, each call and document counts equally toward the average.\n\n**ⓘ Export** — The export excludes blank names, `Unknown Agent`, and `N/A`."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "user_scores": [
-                      {
-                        "agent_name": "Jordan Lee",
-                        "item_count": 212,
-                        "avg_score": 84.6,
-                        "type": "call"
-                      }
-                    ]
-                  }
+                  "user_scores": [
+                    {
+                      "agent_name": "Jordan Lee",
+                      "item_count": 212,
+                      "avg_score": 84.6,
+                      "type": "call"
+                    }
+                  ]
                 }
               },
               "text/csv": {
@@ -1672,26 +1800,32 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     },
     "/dashboard/analytics/exports/results": {
       "post": {
-        "summary": "All Items Results Export",
-        "description": "Exports scored items with transcripts and results for each rubric metric. Set `content_type` to `all` to include both calls and documents.",
+        "summary": "Item Results",
+        "description": "Exports one row per scored call or document, including the score, metric results, and available call transcript.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-exports:-results",
-          "metadata": {"sidebarTitle": "All Items Results Export"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
+          "metadata": {"sidebarTitle": "Item Results"},
+          "content": "[Open Exports](https://app.emberqa.com/dashboard/analytics?tab=2)"
         },
         "security": [
           {
@@ -1706,7 +1840,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -1715,16 +1849,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "start_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "Start of the range (`YYYY-MM-DD`)."
+                    "description": "First date to include (YYYY-MM-DD). Omit both dates to export the current calendar month."
                   },
                   "end_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "End of the range (`YYYY-MM-DD`)."
+                    "description": "Last date to include (YYYY-MM-DD). Required with `start_date`."
                   },
                   "content_type": {
                     "type": "string",
@@ -1733,18 +1868,18 @@
                       "document",
                       "all"
                     ],
-                    "default": "call",
-                    "description": "Calls, documents, or both."
+                    "default": "all",
+                    "description": "Select calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
                   "format": {
                     "type": "string",
@@ -1753,18 +1888,14 @@
                       "json"
                     ],
                     "default": "csv",
-                    "description": "Export format. Defaults to `csv`."
+                    "description": "Set to `json` for a JSON response."
                   }
-                },
-                "required": [
-                  "start_date",
-                  "end_date"
-                ]
+                }
               },
               "example": {
                 "start_date": "2026-12-01",
-                "end_date": "2026-12-21",
-                "content_type": "call",
+                "end_date": "2026-12-31",
+                "content_type": "all",
                 "timezone": "America/Chicago",
                 "format": "json"
               }
@@ -1773,39 +1904,50 @@
         },
         "responses": {
           "200": {
-            "description": "CSV by default, or JSON with `format: \"json\"`.",
+            "description": "CSV file or JSON rows.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "Scored items, newest first. For documents, `call_transcript` and `reason_for_call` are `null`.\n\n**ⓘ CSV** — The dashboard CSV shows metric scores as `PASS` or `FAIL`. JSON preserves the original scores."
+                    },
+                    "dashboard_metadata_columns": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Metadata fields configured for display.\n\n**ⓘ CSV** — Only these fields become columns in the dashboard CSV. JSON includes the full `metadata` object."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "results": [
-                      {
-                        "type": "call",
-                        "timestamp": "2026-12-01 09:04:05",
-                        "agent_name": "Jordan Lee",
-                        "filename": "call-0142.mp3",
-                        "reason_for_call": "Quote request",
-                        "total_score": 86,
-                        "call_transcript": "Agent: Thanks for calling...",
-                        "score_details": {
-                          "greeting_score": 1,
-                          "greeting_justification": "Agent greeted the caller by name."
-                        },
-                        "metadata": {
-                          "campaign": "Final Expense"
-                        }
+                  "results": [
+                    {
+                      "type": "call",
+                      "timestamp": "2026-12-01 09:04:05",
+                      "agent_name": "Jordan Lee",
+                      "filename": "call-0142.mp3",
+                      "reason_for_call": "Quote request",
+                      "total_score": 86,
+                      "call_transcript": "Agent: Thanks for calling...",
+                      "score_details": {
+                        "greeting_score": 1,
+                        "greeting_justification": "Agent greeted the caller by name."
+                      },
+                      "metadata": {
+                        "campaign": "Final Expense"
                       }
-                    ],
-                    "dashboard_metadata_columns": [
-                      "campaign"
-                    ]
-                  }
+                    }
+                  ],
+                  "dashboard_metadata_columns": [
+                    "campaign"
+                  ]
                 }
               },
               "text/csv": {
@@ -1815,26 +1957,32 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     },
     "/dashboard/analytics/exports/agent-metric-breakdown": {
       "post": {
-        "summary": "Complete Analytics Export",
-        "description": "Exports pass and fail rates by agent and rubric metric. JSON includes one row per agent and metric.",
+        "summary": "Agent Metric Breakdown",
+        "description": "Exports agent performance statistics and pass rates by rubric metric.",
         "tags": [
           "Dashboard"
         ],
         "x-mint": {
           "href": "/api-reference/dashboard/analytics-exports:-agent-metric-breakdown",
-          "metadata": {"sidebarTitle": "Complete Analytics Export"},
-          "content": "[Open in EmberQA](https://app.emberqa.com/dashboard/analytics?tab=2)"
+          "metadata": {"sidebarTitle": "Agent Metric Breakdown"},
+          "content": "[Open Exports](https://app.emberqa.com/dashboard/analytics?tab=2)"
         },
         "security": [
           {
@@ -1849,7 +1997,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Team ID. Includes subteams. Omit or set to `all` for the entire organization."
+            "description": "Restricts results to a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
           }
         ],
         "requestBody": {
@@ -1858,16 +2006,17 @@
             "application/json": {
               "schema": {
                 "type": "object",
+                "additionalProperties": false,
                 "properties": {
                   "start_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "Start of the range (`YYYY-MM-DD`)."
+                    "description": "First date to include (YYYY-MM-DD). Omit both dates to export the current calendar month."
                   },
                   "end_date": {
                     "type": "string",
                     "format": "date",
-                    "description": "End of the range (`YYYY-MM-DD`)."
+                    "description": "Last date to include (YYYY-MM-DD). Required with `start_date`."
                   },
                   "content_type": {
                     "type": "string",
@@ -1876,18 +2025,18 @@
                       "document",
                       "all"
                     ],
-                    "default": "call",
-                    "description": "Calls, documents, or both."
+                    "default": "all",
+                    "description": "Select calls, documents, or both."
                   },
                   "timezone": {
                     "type": "string",
                     "default": "UTC",
-                    "description": "IANA timezone used to group dates, e.g. `America/Chicago`."
+                    "description": "IANA time zone for date boundaries, such as `America/Chicago`."
                   },
                   "team_id": {
                     "type": "string",
                     "format": "uuid",
-                    "description": "Only include agents on this team."
+                    "description": "Filters by agents on a team and its subteams. Use a team ID from [List Teams](/api-reference/organization/list-teams)."
                   },
                   "format": {
                     "type": "string",
@@ -1896,18 +2045,14 @@
                       "json"
                     ],
                     "default": "csv",
-                    "description": "Export format. Defaults to `csv`."
+                    "description": "Set to `json` for a JSON response."
                   }
-                },
-                "required": [
-                  "start_date",
-                  "end_date"
-                ]
+                }
               },
               "example": {
                 "start_date": "2026-12-01",
-                "end_date": "2026-12-21",
-                "content_type": "call",
+                "end_date": "2026-12-31",
+                "content_type": "all",
                 "timezone": "America/Chicago",
                 "format": "json"
               }
@@ -1916,40 +2061,44 @@
         },
         "responses": {
           "200": {
-            "description": "CSV by default, or JSON with `format: \"json\"`.",
+            "description": "CSV file or JSON rows.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/DashboardEnvelope"
+                  "type": "object",
+                  "properties": {
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      },
+                      "description": "One JSON row per agent and metric, with pass and fail counts and percentages. Rows are sorted by agent, then metric.\n\n**ⓘ CSV** — The dashboard CSV has one row per agent and a pass rate column for each metric."
+                    }
+                  }
                 },
                 "example": {
-                  "requestID": "b2c4e6f8-1a3b-4c5d-8e7f-9a0b1c2d3e4f",
-                  "statusCode": "SP100",
-                  "statusMessage": "Success",
-                  "data": {
-                    "rows": [
-                      {
-                        "agent_name": "Jordan Lee",
-                        "item_count": 212,
-                        "avg_score": 84.6,
-                        "type": "call",
-                        "avg_silence": 1.8,
-                        "avg_long_pause_count": 2.1,
-                        "avg_interrupt_count": 0.7,
-                        "avg_duration_minutes": 6.9,
-                        "best_score": 100,
-                        "worst_score": 41,
-                        "days_active": 19,
-                        "metric": "Greeting",
-                        "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
-                        "total_items_with_metric": 180,
-                        "pass_items": 171,
-                        "fail_items": 9,
-                        "pass_rate_pct": 95,
-                        "fail_rate_pct": 5
-                      }
-                    ]
-                  }
+                  "rows": [
+                    {
+                      "agent_name": "Jordan Lee",
+                      "item_count": 212,
+                      "avg_score": 84.6,
+                      "type": "call",
+                      "avg_silence": 1.8,
+                      "avg_long_pause_count": 2.1,
+                      "avg_interrupt_count": 0.7,
+                      "avg_duration_minutes": 6.9,
+                      "best_score": 100,
+                      "worst_score": 41,
+                      "days_active": 19,
+                      "metric": "Greeting",
+                      "metric_id": "c1d2e3f4-a5b6-4c7d-8e9f-0a1b2c3d4e5f",
+                      "total_items_with_metric": 180,
+                      "pass_items": 171,
+                      "fail_items": 9,
+                      "pass_rate_pct": 95,
+                      "fail_rate_pct": 5
+                    }
+                  ]
                 }
               },
               "text/csv": {
@@ -1959,23 +2108,422 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
           "401": {
-            "description": "Missing or invalid credentials, or an expired access token."
+            "$ref": "#/components/responses/Error401"
           },
           "403": {
-            "description": "The `x-team-view` team is not in your organization."
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/organization/teams": {
+      "post": {
+        "summary": "List Teams",
+        "description": "Returns the teams in your organization and their parent teams.",
+        "tags": [
+          "Organization"
+        ],
+        "x-mint": {
+          "href": "/api-reference/organization/list-teams",
+          "metadata": {
+            "sidebarTitle": "List Teams"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Teams in the organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "teams"
+                  ],
+                  "properties": {
+                    "teams": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "team_id",
+                          "name",
+                          "parent_team_id"
+                        ],
+                        "properties": {
+                          "team_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Team ID for `team_id` or the `x-team-view` header."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Team name."
+                          },
+                          "parent_team_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "nullable": true,
+                            "description": "Parent team ID, or `null` for a top-level team."
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "teams": [
+                    {
+                      "team_id": "d239ba97-bb5c-40b7-90ff-a9e7477dac02",
+                      "name": "Support",
+                      "parent_team_id": null
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/organization/agents": {
+      "post": {
+        "summary": "List Agents",
+        "description": "Returns agent names and IDs, including agents with no scored items.",
+        "tags": [
+          "Organization"
+        ],
+        "x-mint": {
+          "href": "/api-reference/organization/list-agents",
+          "metadata": {
+            "sidebarTitle": "List Agents"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agents in the organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "agents"
+                  ],
+                  "properties": {
+                    "agents": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "agent_id",
+                          "agent_name"
+                        ],
+                        "properties": {
+                          "agent_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Agent ID."
+                          },
+                          "agent_name": {
+                            "type": "string",
+                            "description": "Use this name in the `agent_name` filter."
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "agents": [
+                    {
+                      "agent_id": "cb085abf-0cd1-4b68-a275-059b9ee02ca2",
+                      "agent_name": "Jordan Lee"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/organization/rubrics": {
+      "post": {
+        "summary": "List Rubrics",
+        "description": "Returns the IDs and names of active rubrics in your organization.",
+        "tags": [
+          "Organization"
+        ],
+        "x-mint": {
+          "href": "/api-reference/organization/list-rubrics",
+          "metadata": {
+            "sidebarTitle": "List Rubrics"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rubrics in the organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "rubrics"
+                  ],
+                  "properties": {
+                    "rubrics": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "rubric_id",
+                          "rubric_name"
+                        ],
+                        "properties": {
+                          "rubric_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Rubric ID for the `rubric_ids` filter."
+                          },
+                          "rubric_name": {
+                            "type": "string",
+                            "description": "Rubric name."
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "rubrics": [
+                    {
+                      "rubric_id": "a9643ba3-9ca1-461c-b87f-c9fc1c7aa37d",
+                      "rubric_name": "Customer Support"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
+          }
+        }
+      }
+    },
+    "/organization/red-flag-criteria": {
+      "post": {
+        "summary": "List Red Flag Criteria",
+        "description": "Returns the red flag criteria configured for your organization.",
+        "tags": [
+          "Organization"
+        ],
+        "x-mint": {
+          "href": "/api-reference/organization/list-red-flag-criteria",
+          "metadata": {
+            "sidebarTitle": "List Red Flag Criteria"
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Red Flag Criteria in the organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "red_flag_criteria"
+                  ],
+                  "properties": {
+                    "red_flag_criteria": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "criteria_id",
+                          "name"
+                        ],
+                        "properties": {
+                          "criteria_id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "Criterion ID for the `red_flag_criteria_ids` filter."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Criterion name."
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "red_flag_criteria": [
+                    {
+                      "criteria_id": "85e36845-067b-46d7-9d9c-09e2cc701e99",
+                      "name": "Missed identity verification"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error403"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error500"
           }
         }
       }
     }
   },
   "components": {
+    "responses": {
+      "Error400": {
+        "description": "Invalid request parameters.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Invalid request parameters."
+            }
+          }
+        }
+      },
+      "Error401": {
+        "description": "Missing, invalid, or expired credentials.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Missing, invalid, or expired credentials."
+            }
+          }
+        }
+      },
+      "Error403": {
+        "description": "The selected team is outside your organization.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "The selected team is outside your organization."
+            }
+          }
+        }
+      },
+      "Error404": {
+        "description": "Resource not found.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Resource not found."
+            }
+          }
+        }
+      },
+      "Error500": {
+        "description": "Internal server error.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Internal server error."
+            }
+          }
+        }
+      }
+    },
     "securitySchemes": {
       "BearerAuth": {
         "type": "http",
         "scheme": "bearer",
         "bearerFormat": "API key or access token",
-        "description": "Your API key (EmberQA dashboard, \"Integrations\" tab) or a short-lived access token from `POST /auth/token`. Use the access token anywhere the request is made from a browser, so the API key never leaves your server."
+        "description": "Your API key or access token."
+      },
+      "ApiKeyOnly": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "API key",
+        "description": "Your API key."
       }
     },
     "schemas": {
@@ -1995,24 +2543,24 @@
         "properties": {
           "agent_name": {
             "type": "string",
-            "description": "Name of the agent who handled the call",
+            "description": "Name of the agent who handled the call.",
             "example": "John D"
           },
           "media_url": {
             "type": "string",
             "format": "uri",
-            "description": "Publicly accessible URL to the audio file (MP3 or WAV, max 100MB)",
+            "description": "URL of the MP3 or WAV file. EmberQA must be able to download it without additional headers.",
             "example": "https://example.com/call-audio.mp3"
           },
           "transcript_url": {
             "type": "string",
             "format": "uri",
-            "description": "Optional publicly accessible URL to a plain text transcript file. Required when media_url and transcript_text are not provided.",
+            "description": "URL of a plain text transcript.",
             "example": "https://example.com/transcript.txt"
           },
           "transcript_text": {
             "type": "string",
-            "description": "Optional inline plain text transcript. Required when media_url and transcript_url are not provided.",
+            "description": "Transcript as plain text.",
             "example": "Speaker 0: Thank you for calling EmberQA.\nSpeaker 1: Hi, I need help with my order."
           },
           "metadata": {
@@ -2020,7 +2568,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Key-value pairs for additional call metadata",
+            "description": "Custom fields to store with the call.",
             "example": {
               "example_property": "example_value",
               "example_property2": "example_value2"
@@ -2028,20 +2576,20 @@
           },
           "language": {
             "type": "string",
-            "description": "Language code for the call audio. Defaults to English (\"en\") if not provided. Use ISO 639-1 language codes, except for Mandarin which uses ISO 639-3 code \"cmn\". See supported languages list in documentation.",
+            "description": "Language spoken on the call. Use a two-letter language code or `cmn` for Mandarin.",
             "example": "en",
             "default": "en"
           },
           "duration_seconds": {
             "type": "number",
-            "description": "Optional call duration in seconds. Required when submitting transcript_url or transcript_text without media_url.",
+            "description": "Call length in seconds. Required if you submit a transcript without audio.",
             "example": 93
           },
           "is_inbound": {
             "type": "boolean",
             "nullable": true,
             "default": true,
-            "description": "Boolean flag indicating whether the call was inbound. Defaults to true when omitted.",
+            "description": "Set to `false` for outbound calls.",
             "example": true
           },
           "supporting_docs": {
@@ -2050,7 +2598,7 @@
               "type": "string",
               "format": "uri"
             },
-            "description": "Array of publicly accessible URLs to supporting documents. Supported file types: PDF (.pdf), Text (.txt), Images (.jpg)",
+            "description": "URLs of supporting files in PDF, TXT, or JPG format.",
             "example": [
               "https://example.com/crm-information.pdf",
               "https://example.com/customer-notes.txt",
@@ -2065,7 +2613,7 @@
         "properties": {
           "agent_name": {
             "type": "string",
-            "description": "Name of the agent who handled the interaction",
+            "description": "Agent to credit for the document.",
             "example": "John D"
           },
           "media_url": {
@@ -2087,14 +2635,14 @@
                 ]
               }
             ],
-            "description": "Publicly accessible URL(s) to the PDF file(s) (max 100MB each). Can be a single URL string or an array of URL strings."
+            "description": "A PDF URL or an array of PDF URLs."
           },
           "metadata": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Key-value pairs for additional document metadata",
+            "description": "Custom fields to store with the document.",
             "example": {
               "example_property": "example_value",
               "example_property2": "example_value2"
@@ -2116,11 +2664,11 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "Error message describing what went wrong"
+            "description": "Reason the request failed."
           },
           "details": {
             "type": "string",
-            "description": "Additional details about the error (optional)"
+            "description": "Additional information about the error."
           }
         }
       },
@@ -2131,7 +2679,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Unique identifier of the extraction template",
+            "description": "Template ID from `POST /workflows/extractionTemplates/getAll`.",
             "example": "123e4567-e89b-12d3-a456-426614174000"
           }
         }
@@ -2142,36 +2690,28 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Unique identifier of the template"
+            "description": "Template ID."
           },
           "org_id": {
             "type": "string",
-            "description": "Organization ID the template belongs to"
+            "description": "ID of the organization that owns the template."
           },
           "name": {
             "type": "string",
-            "description": "Human-readable name of the template"
+            "description": "Template name."
           },
           "evaluation_schema": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Key-value pairs where keys are field names to extract and values are instructions for extracting them"
+            "description": "Maps each field name to its extraction instructions."
           }
         }
       },
       "ExtractionTemplateResponse": {
         "type": "object",
         "properties": {
-          "statusCode": {
-            "type": "string",
-            "example": "SUCCESS"
-          },
-          "statusMessage": {
-            "type": "string",
-            "example": "Successfully retrieved extraction template"
-          },
           "doc": {
             "$ref": "#/components/schemas/ExtractionTemplate"
           }
@@ -2180,14 +2720,6 @@
       "ExtractionTemplatesListResponse": {
         "type": "object",
         "properties": {
-          "statusCode": {
-            "type": "string",
-            "example": "SUCCESS"
-          },
-          "statusMessage": {
-            "type": "string",
-            "example": "Successfully retrieved extraction templates"
-          },
           "docs": {
             "type": "array",
             "items": {
@@ -2202,7 +2734,7 @@
         "properties": {
           "agent_name": {
             "type": "string",
-            "description": "Identifier for tracking (e.g., agent name or API client identifier)",
+            "description": "Agent or integration associated with the run.",
             "example": "John Doe"
           },
           "file_urls": {
@@ -2211,7 +2743,7 @@
               "type": "string",
               "format": "uri"
             },
-            "description": "Array of publicly accessible URLs to the files to process. Supports images (PNG, JPG, etc.) and PDFs.",
+            "description": "URLs of the files to process in this run.",
             "example": [
               "https://example.com/documents/insurance-card.jpg",
               "https://example.com/documents/benefits.pdf"
@@ -2220,12 +2752,12 @@
           "extraction_template_id": {
             "type": "string",
             "format": "uuid",
-            "description": "ID of the extraction template to use. Get available templates from /extractionTemplates/getAll",
+            "description": "ID of the template that defines which fields to extract.",
             "example": "ecf1adf3-11f5-4ff7-a4d1-92367384d7ba"
           },
           "run_id": {
             "type": "string",
-            "description": "Human-readable name for this workflow run (e.g., 'Invoice-12345-Processing')",
+            "description": "Name you assign to the run. Appears as `filename` in the results.",
             "example": "Contract-12345-Review"
           },
           "metadata": {
@@ -2233,7 +2765,7 @@
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Optional custom key-value pairs for filtering and tracking. Searchable via /workflows/getData",
+            "description": "Custom fields you can search with `metadata_filters`.",
             "example": {
               "example_property": "example_value",
               "example_property2": "example_value2"
@@ -2251,7 +2783,7 @@
           "doc_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Unique identifier for the submitted workflow. Use this with /workflows/getDetails to check status."
+            "description": "ID assigned by EmberQA. Use it to retrieve the run."
           }
         }
       },
@@ -2260,13 +2792,13 @@
         "properties": {
           "page": {
             "type": "integer",
-            "description": "Page number for pagination (default: 1)",
+            "description": "Page number, starting at 1.",
             "default": 1,
             "example": 1
           },
           "limit": {
             "type": "integer",
-            "description": "Results per page (default: 50, max: 100)",
+            "description": "Maximum number of runs per page.",
             "default": 50,
             "maximum": 100,
             "example": 50
@@ -2274,31 +2806,37 @@
           "filters": {
             "type": "object",
             "properties": {
-              "startTime": {
+              "start_time": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Filter runs created after this timestamp (ISO 8601)"
+                "description": "Includes runs submitted at or after this timestamp."
               },
-              "endTime": {
+              "end_time": {
                 "type": "string",
                 "format": "date-time",
-                "description": "Filter runs created before this timestamp (ISO 8601)"
+                "description": "Includes runs submitted at or before this timestamp."
               },
               "status": {
                 "type": "string",
-                "enum": ["pending", "processing", "completed", "failed"],
-                "description": "Filter by processing status"
+                "enum": [
+                  "pending",
+                  "processing",
+                  "complete",
+                  "failed"
+                ],
+                "description": "Only runs with this status."
               },
               "extraction_template_id": {
                 "type": "string",
                 "format": "uuid",
-                "description": "Filter by extraction template ID"
+                "description": "Only runs that use this template."
               },
               "filename": {
                 "type": "string",
-                "description": "Partial match search on run names/filenames"
+                "description": "Case-insensitive match on part of the run name."
               }
-            }
+            },
+            "description": "Conditions that a run must match."
           },
           "metadata_filters": {
             "type": "array",
@@ -2307,20 +2845,26 @@
               "properties": {
                 "metadata_name": {
                   "type": "string",
-                  "description": "Name of the metadata field to filter on"
+                  "description": "Metadata key from the submission."
                 },
                 "operator": {
                   "type": "string",
-                  "enum": ["=", "!=", ">", "<", ">=", "<="],
-                  "description": "Comparison operator"
+                  "enum": [
+                    "=",
+                    "≠",
+                    ">",
+                    "<",
+                    "contains"
+                  ],
+                  "description": "Use `contains` for a case-insensitive substring match."
                 },
                 "value": {
                   "type": "string",
-                  "description": "Value to compare against"
+                  "description": "Value to compare with the stored field."
                 }
               }
             },
-            "description": "Array of metadata field filters based on custom metadata provided during submission"
+            "description": "Filters on custom fields. Multiple `=` filters for the same key match any of the supplied values."
           }
         }
       },
@@ -2330,21 +2874,21 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Unique identifier of the workflow run"
+            "description": "Run ID assigned by EmberQA."
           },
           "filename": {
             "type": "string",
-            "description": "Name of the workflow run (from run_id)"
+            "description": "Name supplied as `run_id`."
           },
           "status": {
             "type": "string",
-            "enum": ["pending", "processing", "completed", "failed"],
-            "description": "Current processing status"
+            "enum": ["pending", "processing", "complete", "failed"],
+            "description": "Current state of the run."
           },
           "created_time": {
             "type": "string",
             "format": "date-time",
-            "description": "Timestamp when the workflow was submitted"
+            "description": "Time EmberQA received the submission."
           },
           "output_schema": {
             "type": "object",
@@ -2354,30 +2898,22 @@
                 "value": {
                   "type": "string",
                   "nullable": true,
-                  "description": "The extracted value, or null if not found"
+                  "description": "Extracted value, or `null` if absent."
                 },
                 "reasoning": {
                   "type": "string",
                   "nullable": true,
-                  "description": "Explanation of how/why the value was extracted"
+                  "description": "How EmberQA identified the value."
                 }
               }
             },
-            "description": "Extracted data (when status is completed). Each field contains a value and reasoning."
+            "description": "Extracted values and the reasoning for each field."
           }
         }
       },
       "WorkflowsGetDataResponse": {
         "type": "object",
         "properties": {
-          "statusCode": {
-            "type": "string",
-            "example": "SUCCESS"
-          },
-          "statusMessage": {
-            "type": "string",
-            "example": "Successfully retrieved workflow runs"
-          },
           "docs": {
             "type": "array",
             "items": {
@@ -2387,13 +2923,13 @@
           "pagination": {
             "type": "object",
             "properties": {
-              "currentPage": {
+              "current_page": {
                 "type": "integer"
               },
-              "totalPages": {
+              "total_pages": {
                 "type": "integer"
               },
-              "totalCount": {
+              "total_count": {
                 "type": "integer"
               },
               "limit": {
@@ -2410,7 +2946,7 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Unique identifier of the workflow run (doc_id from submit response)",
+            "description": "The `doc_id` returned by `POST /workflows/submit`.",
             "example": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
           }
         }
@@ -2420,16 +2956,16 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "Document identifier"
+            "description": "File ID."
           },
           "filename": {
             "type": "string",
-            "description": "Original filename"
+            "description": "Original file name."
           },
-          "filenameUrl": {
+          "filename_url": {
             "type": "string",
             "format": "uri",
-            "description": "Presigned URL to download the processed file"
+            "description": "Temporary download URL for the file."
           }
         }
       },
@@ -2439,28 +2975,28 @@
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "Unique identifier of the workflow run"
+            "description": "Run ID assigned by EmberQA."
           },
           "filename": {
             "type": "string",
-            "description": "Name of the workflow run (from run_id)"
+            "description": "Name supplied as `run_id`."
           },
           "status": {
             "type": "string",
-            "enum": ["pending", "processing", "completed", "failed"],
-            "description": "Current processing status"
+            "enum": ["pending", "processing", "complete", "failed"],
+            "description": "Current state of the run."
           },
           "created_time": {
             "type": "string",
             "format": "date-time",
-            "description": "Timestamp when the workflow was submitted"
+            "description": "Time EmberQA received the submission."
           },
           "metadata": {
             "type": "object",
             "additionalProperties": {
               "type": "string"
             },
-            "description": "Custom metadata provided during submission"
+            "description": "Custom fields from the submission."
           },
           "output_schema": {
             "type": "object",
@@ -2470,69 +3006,40 @@
                 "value": {
                   "type": "string",
                   "nullable": true,
-                  "description": "The extracted value, or null if not found"
+                  "description": "Extracted value, or `null` if absent."
                 },
                 "reasoning": {
                   "type": "string",
                   "nullable": true,
-                  "description": "Explanation of how/why the value was extracted"
+                  "description": "How EmberQA identified the value."
                 }
               }
             },
-            "description": "Extracted data matching your template fields (when status is completed). Each field contains a value and reasoning."
+            "description": "Extracted values and the reasoning for each field."
           },
-          "supportingDocs": {
+          "supporting_docs": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SupportingDoc"
             },
-            "description": "Array of processed files with presigned download URLs"
+            "description": "Files processed in this run, with temporary download URLs."
           },
           "failure_reason": {
             "type": "string",
-            "description": "Error message explaining why processing failed (when status is failed)"
+            "description": "Reason the run failed."
           },
-          "mdFileUrl": {
+          "md_file_url": {
             "type": "string",
             "format": "uri",
-            "description": "URL to combined markdown file if applicable"
+            "description": "Download URL for the combined Markdown file, when available."
           }
         }
       },
       "WorkflowDetailsResponse": {
         "type": "object",
         "properties": {
-          "statusCode": {
-            "type": "string",
-            "example": "SUCCESS"
-          },
-          "statusMessage": {
-            "type": "string",
-            "example": "Successfully retrieved workflow run details"
-          },
           "doc": {
             "$ref": "#/components/schemas/WorkflowRunDetails"
-          }
-        }
-      },
-      "DashboardEnvelope": {
-        "type": "object",
-        "description": "Standard JSON response for dashboard requests.",
-        "properties": {
-          "requestID": {
-            "type": "string",
-            "description": "ID of this request, for support."
-          },
-          "statusCode": {
-            "type": "string",
-            "description": "`SP100` on success."
-          },
-          "statusMessage": {
-            "type": "string"
-          },
-          "data": {
-            "type": "object",
-            "description": "The endpoint's data; see the example."
           }
         }
       },
@@ -2541,7 +3048,7 @@
         "properties": {
           "access_token": {
             "type": "string",
-            "description": "Send as `Authorization: Bearer <access_token>`."
+            "description": "Bearer token for API requests."
           },
           "token_type": {
             "type": "string",
@@ -2551,7 +3058,7 @@
           },
           "expires_in": {
             "type": "integer",
-            "description": "Seconds until the token expires (900, 15 minutes)."
+            "description": "Token lifetime in seconds."
           }
         }
       }

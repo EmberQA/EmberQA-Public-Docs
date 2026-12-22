@@ -1,41 +1,30 @@
 ---
 title: Webhooks
-description: 'Receive real-time notifications for scoring events via HTTP webhooks'
+description: "Receive a notification when a score meets an alert condition or a workflow finishes."
 ---
 
-EmberQA can send webhook notifications to your server when specific events occur, such as red flags detected, low scores, or processing completion.
+## Configure an alert
 
-## Configuration
+1. Open **Settings → Alerts** in EmberQA and create an alert.
+2. Choose the trigger and the content it applies to.
+3. Select **Webhook**, enter your endpoint URL, and save the alert.
 
-Webhooks are configured through the EmberQA dashboard:
+## Receive events
 
-1. Navigate to **Settings** → **Alerts**
-2. Click **Create New Alert**
-3. Select **Webhook** as the alert type
-4. Enter your webhook endpoint URL
-5. Choose your trigger type and content types
-6. Save the alert
+For the default JSON format, EmberQA sends an HTTP `POST` to your endpoint with `Content-Type: application/json`. Return a `2xx` status within 30 seconds. If delivery fails, EmberQA makes one more attempt.
 
-## HTTP Specifications
+Use `webhook_id` to identify duplicate deliveries. Store the event in a queue with a unique constraint on `webhook_id` before acknowledging it. If the event is already queued, return a `2xx` response without adding it again.
 
-| Property | Value |
-|----------|-------|
-| **Method** | POST |
-| **Content-Type** | application/json |
-| **Timeout** | 30 seconds |
-| **Retry Attempts** | 2 |
-| **Success Response** | HTTP 200-299 |
+## Event types
 
-## Webhook Types
+### Red flag
 
-### Red Flag Alert
-
-Triggered when red flag criteria is detected in a call or document.
+EmberQA sends `red_flag` when a call or document matches a red flag rule. The `red_flag_reason` field explains the match.
 
 ```typescript
 interface RedFlagWebhook {
-  webhook_id: string;      // Unique ID for deduplication
-  content_id: string;      // UUID of the call/document
+  webhook_id: string;      // Shared by all delivery attempts
+  content_id: string;      // Call or document ID
   alert_type: "red_flag";
   content_type: "Call" | "Document";
   file_name: string;
@@ -47,7 +36,7 @@ interface RedFlagWebhook {
 }
 ```
 
-**Example:**
+#### Example
 
 ```json
 {
@@ -67,11 +56,9 @@ interface RedFlagWebhook {
 }
 ```
 
----
+### Low score
 
-### Low Score Alert
-
-Triggered when a score falls below the configured threshold.
+EmberQA sends `low_score` when `total_score` is less than or equal to `total_score_threshold`.
 
 ```typescript
 interface LowScoreWebhook {
@@ -89,7 +76,7 @@ interface LowScoreWebhook {
 }
 ```
 
-**Example:**
+#### Example
 
 ```json
 {
@@ -112,11 +99,9 @@ interface LowScoreWebhook {
 }
 ```
 
----
+### Processing complete
 
-### Completion Alert
-
-Triggered when processing completes. Available for calls, documents, and workflows.
+The `completed_action` event includes scoring results for calls and documents or extracted fields for workflow runs. Read the results from `data`.
 
 ```typescript
 interface CompletionWebhook {
@@ -124,15 +109,15 @@ interface CompletionWebhook {
   trigger_reason: "completed_action";
   content_id: string;
   data: {
-    // For Calls/Documents:
+    // Calls and documents
     score_details?: ScoreDetails;
     original_filename?: string;
     score_uuid?: string;
     created_time?: string;
     agent_name?: string;
     reason_for_call?: string;
-    
-    // For Workflows:
+
+    // Workflow runs
     output_schema?: Record<string, {
       value: string | null;
       reasoning: string | null;
@@ -143,7 +128,7 @@ interface CompletionWebhook {
 }
 ```
 
-**Example (Workflow):**
+#### Workflow example
 
 ```json
 {
@@ -167,13 +152,13 @@ interface CompletionWebhook {
 }
 ```
 
-**Example (Call):**
+#### Call example
 
 ```json
 {
   "webhook_id": "f56a7b8c-9d0e-1f2a-3b4c-56789abcdef1",
   "trigger_reason": "completed_action",
-  "content_id": "g67b8c9d-0e1f-2a3b-4c5d-6789abcdef12",
+  "content_id": "a67b8c9d-0e1f-2a3b-4c5d-6789abcdef12",
   "data": {
     "score_details": {
       "greeting_quality_score": 9,
@@ -186,74 +171,20 @@ interface CompletionWebhook {
 }
 ```
 
----
+## Read metric scores
 
-## Score Details Structure
-
-The `score_details` object contains metric scores and justifications:
+In `score_details`, each metric uses the same name for its score and explanation. For example, `greeting_quality_score` holds the score and `greeting_quality_justification` explains it.
 
 ```typescript
 interface ScoreDetails {
   [key: string]: number | string;
-  // Pattern: {metric_name}_score: number (0-10)
-  // Pattern: {metric_name}_justification: string
 }
 ```
 
----
-
-## Handling Webhooks
-
-### Response Requirements
-
-Your endpoint must return an HTTP 200-299 status within 30 seconds.
-
-```javascript
-app.post("/webhook", (req, res) => {
-  const webhook = req.body;
-  
-  // Process asynchronously if needed
-  processWebhookAsync(webhook);
-  
-  // Respond immediately
-  res.status(200).json({ received: true });
-});
-```
-
-### Idempotency
-
-Use `webhook_id` to prevent duplicate processing:
-
-```javascript
-app.post("/webhook", async (req, res) => {
-  const { webhook_id } = req.body;
-  
-  // Check if already processed
-  if (await isProcessed(webhook_id)) {
-    return res.status(200).json({ received: true, duplicate: true });
-  }
-  
-  // Mark as processed before handling
-  await markProcessed(webhook_id);
-  
-  // Handle the webhook
-  await handleWebhook(req.body);
-  
-  res.status(200).json({ received: true });
-});
-```
-
-<Tip>
-Store processed `webhook_id` values for at least 24 hours to handle retries.
-</Tip>
-
----
-
 ## Troubleshooting
 
-| Issue | Solution |
-|-------|----------|
-| No webhooks received | Verify URL is publicly accessible and alert is configured correctly |
-| Timeouts | Ensure endpoint responds within 30 seconds; process asynchronously |
-| Failed deliveries | Check alert history in dashboard for error details |
-| Missing fields | Some fields are optional depending on content type and availability |
+| Symptom | What to check |
+| --- | --- |
+| No events arrive | Confirm that the trigger applies to the content type and that EmberQA can reach the endpoint. |
+| Delivery times out | Queue the event and return a `2xx` response before processing it. |
+| A delivery fails | Check the alert history for the response from your endpoint. |

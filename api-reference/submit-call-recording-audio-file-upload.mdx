@@ -1,14 +1,13 @@
 ---
 title: "Submit Call Recording (Audio File Upload)"
-description: "Submit a call for scoring by uploading an audio file with multipart form data"
+description: "Upload an audio file for scoring with multipart/form-data."
 api: "POST /scoring/submitRecording"
 ---
 
 ## Multipart Form Fields
 
 <ParamField body="file" type="file" required>
-  Audio file upload. Supported formats: `mp3`, `wav`. Maximum file size:
-  `100MB`.
+  MP3 or WAV file, up to 100 MB.
 </ParamField>
 
 <ParamField body="agent_name" type="string">
@@ -20,28 +19,25 @@ api: "POST /scoring/submitRecording"
 </ParamField>
 
 <ParamField body="is_inbound" type="boolean">
-  Boolean flag indicating whether the call was inbound. Defaults to `true`
-  when omitted.
+  Set to `false` for outbound calls.
 </ParamField>
 
 <ParamField body="transcript_url" type="string">
-  Optional publicly accessible URL to a plain text transcript file.
+  URL of a plain text transcript.
 </ParamField>
 
 <ParamField body="transcript_text" type="string">
-  Optional inline plain text transcript.
+  Transcript as plain text.
 </ParamField>
 
 <ParamField body="metadata" type="object">
-  Optional JSON metadata. When using multipart form data, send this as a
-  stringified JSON object.
+  Custom fields encoded as a JSON string.
 </ParamField>
 
-`transcript_url` and `transcript_text` are optional on this page. Use them only if you want to provide your own transcript alongside the uploaded audio file.
+To include a transcript, send either `transcript_url` or `transcript_text`.
 
 ## Response
 
 <ResponseField name="message" type="string" required>
-  Returns `File Accepted` when the call has been accepted for asynchronous
-  processing.
+  `File Accepted` confirms that EmberQA queued the recording for scoring.
 </ResponseField>
