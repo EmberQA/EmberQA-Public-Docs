@@ -1,14 +1,13 @@
 ---
 title: "Submit Call Recording (Audio File URL)"
-description: "Submit a call for scoring using a publicly accessible audio file URL"
+description: "Queue a call for scoring from an audio URL."
 api: "POST /scoring/submitRecording"
 ---
 
 ## Request Body
 
 <ParamField body="media_url" type="string" required>
-  Publicly accessible URL to the audio file. Supported formats: `mp3`, `wav`.
-  Maximum file size: `100MB`.
+  Public or presigned URL of an MP3 or WAV file up to 100 MB.
 </ParamField>
 
 <ParamField body="agent_name" type="string">
@@ -20,31 +19,29 @@ api: "POST /scoring/submitRecording"
 </ParamField>
 
 <ParamField body="is_inbound" type="boolean">
-  Boolean flag indicating whether the call was inbound. Defaults to `true`
-  when omitted.
+  Set to `false` for outbound calls.
 </ParamField>
 
 <ParamField body="transcript_url" type="string">
-  Optional publicly accessible URL to a plain text transcript file.
+  URL of a plain text transcript.
 </ParamField>
 
 <ParamField body="transcript_text" type="string">
-  Optional inline plain text transcript.
+  Transcript as plain text.
 </ParamField>
 
 <ParamField body="metadata" type="object">
-  Optional key-value metadata to store with the call.
+  Custom fields to store with the call.
 </ParamField>
 
 <ParamField body="supporting_docs" type="string[]">
-  Optional array of publicly accessible URLs to supporting documents.
+  URLs of supporting documents.
 </ParamField>
 
-`transcript_url` and `transcript_text` are optional on this page. Use them only if you want to provide your own transcript alongside the audio URL.
+To include a transcript, send either `transcript_url` or `transcript_text`.
 
 ## Response
 
 <ResponseField name="message" type="string" required>
-  Returns `File Accepted` when the call has been accepted for asynchronous
-  processing.
+  `File Accepted` confirms that EmberQA queued the recording for scoring.
 </ResponseField>

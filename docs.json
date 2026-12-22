@@ -165,6 +165,15 @@
             ]
           },
           {
+            "group": "Organization",
+            "pages": [
+              "POST /organization/teams",
+              "POST /organization/agents",
+              "POST /organization/rubrics",
+              "POST /organization/red-flag-criteria"
+            ]
+          },
+          {
             "group": "Webhooks",
             "pages": ["webhooks"]
           }
